@@ -301,6 +301,8 @@ details.loot summary{font-family:var(--btn-font,var(--body));font-size:15px}
 .rlist{display:flex;flex-direction:column;gap:10px;margin-top:6px}.rrow{border-top:1px solid var(--line,rgba(0,0,0,.1));padding-top:8px}
 .rchips{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}.rchip{display:flex;flex-direction:column;gap:1px}
 .falta{color:var(--bad,#c0392b);font-weight:700}
+.usep{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--ok-soft);color:var(--ok)}
+.nrow.lowuse{opacity:.6}
 .tagoff{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:6px;background:#e8572a22;color:#c2410c;vertical-align:middle}
 .sleept{color:var(--muted)}
 .banner.okb{background:var(--ok-soft);color:var(--ok)}
@@ -455,10 +457,10 @@ const isLab = w => w==="l"||w==="bl"||w==="p";
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const P = NATIVE ? (window.Capacitor.Plugins||{}) : {};
 /* Versión de la app y repositorio de GitHub de donde salen las actualizaciones (los rellena la compilación) */
-const APP_VERSION = "v1.18";
+const APP_VERSION = "v1.19";
 const UPDATE_REPO = "";
 /* Historial de cambios (de CHANGELOG.md): [{v:"v1.2", date:"…", text:"- …"}] */
-const CHANGELOG = [{"v": "v1.18", "date": "28/11/2026", "text": "- Modo oscuro: Ajustes → Modo oscuro (Claro, Oscuro o Como el sistema). La aldea principal pasa a una madera oscura; la base del constructor sigue en su azul noche."}, {"v": "v1.17", "date": "28/11/2026", "text": "- \"Qué empezar ahora\": para cada trabajador libre, las mejoras que acaban cuando estás despierto (según tu horario de sueño) y, de esas, primero las de ataque (campamentos, cuarteles, laboratorio, héroes, hechizos...).\n- Panel de Recursos: oro, elixir y elixir oscuro que necesitas para el plan, para maxear el ayuntamiento y para los muros. Si apuntas lo que tienes, te dice cuánto te falta.\n- Actualizar desde la app: el botón descarga la versión nueva y abre directamente el instalador (la primera vez Android pide permiso)."}, {"v": "v1.16", "date": "27/11/2026", "text": "- Seguridad: la app se firma con una clave nueva que ya no está en el repositorio público. **Hay que desinstalar la versión anterior e instalar esta** (una sola vez); los datos vuelven al poner el token de sincronización.\n- Seguridad: compilación definitiva en vez de la de pruebas (no se pueden leer los datos de la app conectando el móvil a un ordenador).\n- Seguridad: la app ya no entra en las copias de seguridad automáticas de Android.\n- Seguridad: aviso si el token de GitHub tiene más permisos de los necesarios.\n- Web: política de seguridad que solo le deja conectarse a GitHub.\n- El alquimista y el prospector ya no salen en los avisos ni en el widget.\n- Al tocar un aviso se abre directamente la cuenta y la aldea de la que habla (por ejemplo, Principal → base del constructor). También en los avisos de la web."}, {"v": "v1.15", "date": "27/11/2026", "text": "- Widget: ya no muestra la torre del reloj."}, {"v": "v1.14", "date": "27/11/2026", "text": "- Resumen: el texto \"Acaba hoy a las…\" de las pestañas se ve nítido (antes salía borroso en la aldea principal)."}, {"v": "v1.13", "date": "27/11/2026", "text": "- Resumen más corto: ya no muestra la lista de mejoras en curso, solo los trabajadores y cuándo acaba la siguiente. Si la quieres ver, marca la casilla \"Ver lista\" en cada aldea del Resumen."}, {"v": "v1.12", "date": "27/11/2026", "text": "- Ayudantes (aprendiz, ayudante de laboratorio, alquimista): botón para poner cuánto les falta para estar disponibles (\"No está disponible\") o marcarlos como listos (\"Ya está disponible\"), igual que la torre del reloj."}, {"v": "v1.11", "date": "27/11/2026", "text": "- Al volver a tocar la rueda de ajustes se cierran y vuelves a la pantalla donde estabas."}, {"v": "v1.10", "date": "27/11/2026", "text": "- Nuevo botón de ajustes (rueda dentada) arriba a la derecha: abre una pantalla con todos los ajustes, los de cada cuenta (importar JSON) y los generales. Ya no hay que bajar hasta el final.\n- Web: avisos del navegador mientras la web está abierta (Ajustes → Avisos en este ordenador)."}, {"v": "v1.9", "date": "27/11/2026", "text": "- Botón en cada mejora de la aldea para cambiar quién la hace: \"Era el duende\" / \"Era un constructor\".\n- Si la app pone una mejora con el constructor duende, el aviso trae el botón \"Era un constructor\" para corregirlo al momento.\n- Torre del reloj: botón para marcarla como \"No está disponible\" (pones cuánto le falta) o \"Ya está disponible\".\n- Web: icono de la app en la pestaña del navegador."}, {"v": "v1.8", "date": "25/11/2026", "text": "- Sincronización: si cambias la misma cuenta en el móvil y en el PC, ya no se pierde nada. Se juntan las mejoras empezadas, terminadas y canceladas en los dos lados (antes ganaba entera la última versión guardada y podía borrar una mejora).\n- Versión web: en Ajustes → Acerca de se ve la versión y el historial de cambios."}, {"v": "v1.7", "date": "25/11/2026", "text": "- Sincronización: siempre se leen los datos frescos de GitHub (antes el móvil o el navegador podían leer una copia guardada y no ver los cambios del otro lado).\n- Los cambios se suben al momento al salir de la app o cambiar de pestaña, sin esperar.\n- Si hubiera más de una copia en GitHub, todos los dispositivos usan la misma. En Ajustes se ve qué copia usa cada uno."}, {"v": "v1.6", "date": "24/11/2026", "text": "- Sincronización entre el móvil y el PC con un Gist secreto de tu GitHub (Ajustes → Sincronizar).\n- Versión web para el PC en avillar25.github.io/clash-alerter, con los mismos datos que el móvil.\n- Eventos: ahora también se ven los que están en curso (por ejemplo, los Juegos del clan) y cuándo acaban."}, {"v": "v1.5", "date": "24/11/2026", "text": "- Resumen sin la cabecera \"Clash Alerter · Guardado en este navegador\"."}, {"v": "v1.4", "date": "24/11/2026", "text": "- Widgets para la pantalla de inicio: grande (próximas 3 mejoras, trabajadores libres y ayudantes listos) y pequeño (la próxima mejora).\n- Botón \"Añadir widget\" en Ajustes para elegir el tamaño y colocarlo.\n- Al tocar el widget se abre la app en la cuenta de esa mejora."}, {"v": "v1.3", "date": "24/11/2026", "text": "- Icono nuevo: anillo de progreso con un martillo de constructor y un reloj de arena, con contorno cuadrado (adiós al ayuntamiento 15).\n- Pantalla de inicio con el nuevo icono."}, {"v": "v1.2", "date": "24/11/2026", "text": "- Horario de sueño en formato hora (HH:MM): los \":\" se ponen solos y ya no deja escribir más de 4 cifras.\n- \"Horas libre antes de avisar\" limitado a 1–24."}, {"v": "v1.1", "date": "24/11/2026", "text": "Primera versión de la app del móvil.\n- Dos cuentas con aldea principal y base nocturna, importando el JSON del juego.\n- Mejoras en curso por pestañas (constructores, laboratorio, mascotas) y empezar mejoras al momento con el tiempo del juego.\n- No deja empezar mejoras con todos los trabajadores ocupados, salvo que el duende esté libre.\n- Pase de oro, pociones, sopa, carne, torre del reloj (duración por nivel y recarga de 22 h) y ayudantes (también hasta que acabe la mejora).\n- Ayudantes con su nivel, bloqueados o no, y gemas para desbloquearlos y maxearlos.\n- Terminar con gemas o libros, martillos e inventario de objetos mágicos.\n- Plan de mejoras con propuesta recomendada, progreso del ayuntamiento, muros, guardianes y nivel máximo de cada mejora.\n- Equipamiento de héroes en el orden del juego, con el que no tienes marcado como bloqueado.\n- Avisos en el móvil: mejora terminada (y qué toca después según el plan), trabajador libre, ayudantes y torre del reloj listos, y eventos (Liga de guerra, Juegos del clan, asaltos y fin de temporada).\n- Aviso dentro de la app cuando hay una versión nueva, con su historial de cambios."}];
+const CHANGELOG = [{"v": "v1.19", "date": "28/11/2026", "text": "- Minerales: qué equipamiento subir primero, ordenado por lo que más se usa en lo más alto de la clasificación, y hasta dónde te llega con el mineral que tienes.\n- ¿Listo para el siguiente ayuntamiento?: % de héroes, ejército, laboratorio y mascotas al máximo, y lo de ataque que te falta.\n- Gemas: lo que te queda por comprar (ayudantes y una meta tuya) y, con lo que ganas a la semana, para cuándo llegas.\n- El buscador de mejoras ya no tiene en cuenta tildes ni la ñ (\"canon\" encuentra \"Cañón\")."}, {"v": "v1.18", "date": "28/11/2026", "text": "- Modo oscuro: Ajustes → Modo oscuro (Claro, Oscuro o Como el sistema). La aldea principal pasa a una madera oscura; la base del constructor sigue en su azul noche."}, {"v": "v1.17", "date": "28/11/2026", "text": "- \"Qué empezar ahora\": para cada trabajador libre, las mejoras que acaban cuando estás despierto (según tu horario de sueño) y, de esas, primero las de ataque (campamentos, cuarteles, laboratorio, héroes, hechizos...).\n- Panel de Recursos: oro, elixir y elixir oscuro que necesitas para el plan, para maxear el ayuntamiento y para los muros. Si apuntas lo que tienes, te dice cuánto te falta.\n- Actualizar desde la app: el botón descarga la versión nueva y abre directamente el instalador (la primera vez Android pide permiso)."}, {"v": "v1.16", "date": "27/11/2026", "text": "- Seguridad: la app se firma con una clave nueva que ya no está en el repositorio público. **Hay que desinstalar la versión anterior e instalar esta** (una sola vez); los datos vuelven al poner el token de sincronización.\n- Seguridad: compilación definitiva en vez de la de pruebas (no se pueden leer los datos de la app conectando el móvil a un ordenador).\n- Seguridad: la app ya no entra en las copias de seguridad automáticas de Android.\n- Seguridad: aviso si el token de GitHub tiene más permisos de los necesarios.\n- Web: política de seguridad que solo le deja conectarse a GitHub.\n- El alquimista y el prospector ya no salen en los avisos ni en el widget.\n- Al tocar un aviso se abre directamente la cuenta y la aldea de la que habla (por ejemplo, Principal → base del constructor). También en los avisos de la web."}, {"v": "v1.15", "date": "27/11/2026", "text": "- Widget: ya no muestra la torre del reloj."}, {"v": "v1.14", "date": "27/11/2026", "text": "- Resumen: el texto \"Acaba hoy a las…\" de las pestañas se ve nítido (antes salía borroso en la aldea principal)."}, {"v": "v1.13", "date": "27/11/2026", "text": "- Resumen más corto: ya no muestra la lista de mejoras en curso, solo los trabajadores y cuándo acaba la siguiente. Si la quieres ver, marca la casilla \"Ver lista\" en cada aldea del Resumen."}, {"v": "v1.12", "date": "27/11/2026", "text": "- Ayudantes (aprendiz, ayudante de laboratorio, alquimista): botón para poner cuánto les falta para estar disponibles (\"No está disponible\") o marcarlos como listos (\"Ya está disponible\"), igual que la torre del reloj."}, {"v": "v1.11", "date": "27/11/2026", "text": "- Al volver a tocar la rueda de ajustes se cierran y vuelves a la pantalla donde estabas."}, {"v": "v1.10", "date": "27/11/2026", "text": "- Nuevo botón de ajustes (rueda dentada) arriba a la derecha: abre una pantalla con todos los ajustes, los de cada cuenta (importar JSON) y los generales. Ya no hay que bajar hasta el final.\n- Web: avisos del navegador mientras la web está abierta (Ajustes → Avisos en este ordenador)."}, {"v": "v1.9", "date": "27/11/2026", "text": "- Botón en cada mejora de la aldea para cambiar quién la hace: \"Era el duende\" / \"Era un constructor\".\n- Si la app pone una mejora con el constructor duende, el aviso trae el botón \"Era un constructor\" para corregirlo al momento.\n- Torre del reloj: botón para marcarla como \"No está disponible\" (pones cuánto le falta) o \"Ya está disponible\".\n- Web: icono de la app en la pestaña del navegador."}, {"v": "v1.8", "date": "25/11/2026", "text": "- Sincronización: si cambias la misma cuenta en el móvil y en el PC, ya no se pierde nada. Se juntan las mejoras empezadas, terminadas y canceladas en los dos lados (antes ganaba entera la última versión guardada y podía borrar una mejora).\n- Versión web: en Ajustes → Acerca de se ve la versión y el historial de cambios."}, {"v": "v1.7", "date": "25/11/2026", "text": "- Sincronización: siempre se leen los datos frescos de GitHub (antes el móvil o el navegador podían leer una copia guardada y no ver los cambios del otro lado).\n- Los cambios se suben al momento al salir de la app o cambiar de pestaña, sin esperar.\n- Si hubiera más de una copia en GitHub, todos los dispositivos usan la misma. En Ajustes se ve qué copia usa cada uno."}, {"v": "v1.6", "date": "24/11/2026", "text": "- Sincronización entre el móvil y el PC con un Gist secreto de tu GitHub (Ajustes → Sincronizar).\n- Versión web para el PC en avillar25.github.io/clash-alerter, con los mismos datos que el móvil.\n- Eventos: ahora también se ven los que están en curso (por ejemplo, los Juegos del clan) y cuándo acaban."}, {"v": "v1.5", "date": "24/11/2026", "text": "- Resumen sin la cabecera \"Clash Alerter · Guardado en este navegador\"."}, {"v": "v1.4", "date": "24/11/2026", "text": "- Widgets para la pantalla de inicio: grande (próximas 3 mejoras, trabajadores libres y ayudantes listos) y pequeño (la próxima mejora).\n- Botón \"Añadir widget\" en Ajustes para elegir el tamaño y colocarlo.\n- Al tocar el widget se abre la app en la cuenta de esa mejora."}, {"v": "v1.3", "date": "24/11/2026", "text": "- Icono nuevo: anillo de progreso con un martillo de constructor y un reloj de arena, con contorno cuadrado (adiós al ayuntamiento 15).\n- Pantalla de inicio con el nuevo icono."}, {"v": "v1.2", "date": "24/11/2026", "text": "- Horario de sueño en formato hora (HH:MM): los \":\" se ponen solos y ya no deja escribir más de 4 cifras.\n- \"Horas libre antes de avisar\" limitado a 1–24."}, {"v": "v1.1", "date": "24/11/2026", "text": "Primera versión de la app del móvil.\n- Dos cuentas con aldea principal y base nocturna, importando el JSON del juego.\n- Mejoras en curso por pestañas (constructores, laboratorio, mascotas) y empezar mejoras al momento con el tiempo del juego.\n- No deja empezar mejoras con todos los trabajadores ocupados, salvo que el duende esté libre.\n- Pase de oro, pociones, sopa, carne, torre del reloj (duración por nivel y recarga de 22 h) y ayudantes (también hasta que acabe la mejora).\n- Ayudantes con su nivel, bloqueados o no, y gemas para desbloquearlos y maxearlos.\n- Terminar con gemas o libros, martillos e inventario de objetos mágicos.\n- Plan de mejoras con propuesta recomendada, progreso del ayuntamiento, muros, guardianes y nivel máximo de cada mejora.\n- Equipamiento de héroes en el orden del juego, con el que no tienes marcado como bloqueado.\n- Avisos en el móvil: mejora terminada (y qué toca después según el plan), trabajador libre, ayudantes y torre del reloj listos, y eventos (Liga de guerra, Juegos del clan, asaltos y fin de temporada).\n- Aviso dentro de la app cuando hay una versión nueva, con su historial de cambios."}];
 
 /* ---------- imágenes (se cargan aparte para que la página abra rápido) ---------- */
 let IMG=null;
@@ -1508,6 +1510,54 @@ function progressHtml(acc, vil, now){
       return `<div class="catrow"><span class="cn">${esc(n)}</span><span class="cb"><i style="width:${(pc*100).toFixed(1)}%;background:${pc>=1?"var(--ok)":pc<.6?"var(--warn)":(vil==="bb"?"var(--night)":"var(--gold)")}"></i></span><span class="cp num">${Math.floor(pc*100)}%</span></div>`; }).join("")}</div></div>
   </div>`;
 }
+/* Gemas: lo que te queda por comprar con gemas (ayudantes hasta el máximo de tu ayuntamiento y una meta tuya)
+   y, si dices cuántas ganas a la semana, para cuándo llegas a cada cosa */
+function gemsHtml(acc, now){
+  const th=acc.th||0, goals=[];
+  for(const id of Object.keys(HELPER_GEMS)){
+    const cur=((acc.helpers||{})[id]||{}).lvl||0, mx=helperMax(id,th); if(mx<=cur) continue;
+    for(let L=cur; L<mx; L++){ const g=(HELPER_GEMS[id]||[])[L]||0; if(g>0) goals.push({n:`${HELPERS[id]} ${L===0?"(desbloquear)":"nivel "+(L+1)}`, g, img:"h_"+id}); }
+  }
+  const extra=+(acc.gemGoal||0); if(extra>0) goals.push({n:acc.gemGoalName||"Tu meta", g:extra, img:"mi_gems"});
+  const have=+(acc.gems||0), rate=+(acc.gemRate||0);
+  goals.sort((a,b)=>a.g-b.g);
+  let acc_=0; const rows=goals.map(x=>{ acc_+=x.g; const falta=Math.max(0,acc_-have); const when=falta<=0?"ya":rate>0?fmtDate(now+falta/rate*7*86400000):null; return {...x, cum:acc_, when}; });
+  const total=goals.reduce((s,x)=>s+x.g,0), falta=Math.max(0,total-have);
+  const inp=(k,v,ph,lbl)=>`<label class="have">${img("mi_gems",0,"bi")}<span class="small">${lbl}</span><input class="gemin" data-acc="${esc(acc._id)}" data-k="${k}" type="text" inputmode="numeric" placeholder="${ph}" value="${v?esc(Number(v).toLocaleString("es-ES")):""}"></label>`;
+  return `<details class="panel" ${S.gemOpen?"open":""} data-gemd="1"><summary><b>Gemas</b> <span class="muted small">${total?`te quedan ${total.toLocaleString("es-ES")} en ayudantes${extra?" y tu meta":""}`:"nada pendiente"}</span></summary>
+    <div class="havebox"><div class="haves">${inp("gems",have,"0","Tengo")}${inp("gemRate",rate,"p. ej. 150","Gano a la semana")}</div>
+      <div class="haves" style="margin-top:6px"><label class="have"><span class="small">Otra meta</span><input class="gemin" data-acc="${esc(acc._id)}" data-k="gemGoalName" type="text" placeholder="Nombre (opcional)" value="${esc(acc.gemGoalName||"")}" style="width:150px"></label>${inp("gemGoal",extra,"gemas","")}</div>
+      <div class="small muted">Las gemas que ganas a la semana (logros, cajas de gemas, eventos…) las estimas tú; con eso te digo para cuándo llegas.</div></div>
+    ${rows.length?`<div class="list">${rows.map(x=>`<div class="nrow"><div class="tile sm">${img(x.img,0)}</div><div><div class="nm">${esc(x.n)}</div>
+      <div class="sub"><span class="cost">${img("mi_gems",0,"gemi")}${x.g.toLocaleString("es-ES")}</span> · acumulado ${x.cum.toLocaleString("es-ES")}${x.when==="ya"?` · <b class="okt">te llega ya</b>`:x.when?` · hacia el ${esc(x.when)}`:""}</div></div></div>`).join("")}</div>
+      <div class="small">${falta?`Te faltan <b>${falta.toLocaleString("es-ES")}</b> gemas para todo${rate>0?`: unas ${Math.ceil(falta/rate)} semanas a tu ritmo`:""}.`:`<b class="okt">Tienes gemas para todo.</b>`}</div>`:`<div class="small muted">No te queda nada por comprar con gemas. Puedes poner una meta tuya arriba.</div>`}
+  </details>`;
+}
+/* ¿Listo para subir el ayuntamiento? Lo habitual es no subirlo hasta tener el ataque al máximo:
+   héroes, edificios de ejército, laboratorio (tropas, hechizos, asedio) y mascotas. Las defensas, recomendables. */
+const TH_READY=[["h_her","Héroes",1],["h_arm","Edificios de ejército",1],["lab","Laboratorio (tropas, hechizos y asedio)",1],["h_pet","Mascotas",1],["h_def","Defensas",0],["h_trp","Trampas",0]];
+function thReadyHtml(acc, now){
+  const lim=acc.th||0; if(!lim || !(MAXC[ID_TH]||{})[String(lim+1)]) return "";
+  const p=progress(acc,"h",now); const G=p.byG||{};
+  const pctOf=k=>{ const gs=k==="lab"?["h_trp2","h_spl","h_sie"]:[k]; let c=0,m=0; gs.forEach(g=>{ if(G[g]){ c+=G[g].cur; m+=G[g].max; } }); return m?c/m:1; };
+  const rows=TH_READY.map(([k,n,req])=>({k,n,req,pct:pctOf(k)}));
+  const must=rows.filter(r=>r.req), done=must.every(r=>r.pct>=0.999), close=must.every(r=>r.pct>=0.9);
+  // lo de ataque que aún no está al máximo
+  const offG={h_her:1,h_arm:1,h_trp2:1,h_spl:1,h_sie:1,h_pet:1}, miss=[];
+  for(const [id,lv] of Object.entries(acc.inv||{})){ const c=CAT[id]; if(!c||!offG[c.g]) continue; const m=maxAt(+id,lim); const top=Math.max(...Object.keys(lv).map(Number));
+    const up=(acc.ups||[]).find(u=>u.id===+id); const cur=up?up.to:top; if(m>cur) miss.push({id:+id,n:c.n,l:cur,m,up:!!up}); }
+  miss.sort((a,b)=>(b.m-b.l)-(a.m-a.l));
+  const verdict=done?`<div class="banner okb">Tienes el ataque al máximo: puedes subir el ayuntamiento ${lim+1}.</div>`
+    :close?`<div class="banner warnb">Casi: te falta poco del ataque antes de subir al ${lim+1}.</div>`
+    :`<div class="banner warnb">Todavía no: mejor acabar el ataque antes de subir al ${lim+1}.</div>`;
+  const labT=p.est&&p.est.l, petT=p.est&&p.est.p;
+  return `<details class="panel" ${S.thrOpen?"open":""} data-thrd="1"><summary><b>¿Listo para el ayuntamiento ${lim+1}?</b> <span class="muted small">${done?"sí":close?"casi":"todavía no"}</span></summary>
+    ${verdict}
+    <div class="cats" style="margin-top:8px">${rows.map(r=>`<div class="catrow"><span class="cn">${esc(r.n)}${r.req?"":` <span class="muted small">(recomendable)</span>`}</span><span class="cb"><i style="width:${(r.pct*100).toFixed(1)}%;background:${r.pct>=0.999?"var(--ok)":r.req?"var(--warn)":"var(--gold)"}"></i></span><span class="cp num">${Math.floor(r.pct*100)}%</span></div>`).join("")}</div>
+    ${labT||petT?`<div class="small muted" style="margin-top:6px">${labT?`Al laboratorio le queda ${fmtDur(labT)}`:""}${labT&&petT?" · ":""}${petT?`a las mascotas ${fmtDur(petT)}`:""}. Suele ser lo que más tarda.</div>`:""}
+    ${miss.length?`<div class="acc-label" style="margin:10px 0 4px">De ataque sin maxear (${miss.length})</div><div class="small">${miss.slice(0,12).map(x=>`${esc(x.n)} <span class="muted">${x.l}/${x.m}${x.up?" · mejorando":""}</span>`).join(" · ")}${miss.length>12?` · y ${miss.length-12} más`:""}</div>`:""}
+  </details>`;
+}
 /* Planificador de recursos: qué necesitas y para cuándo, siguiendo el orden del plan */
 function lootHtml(rows, now){
   const ok=rows.filter(r=>!r.err&&catCost(r.p.id,r.p.from));
@@ -1604,9 +1654,11 @@ function catalogItems(acc, vil){
       out.push({id:u.id,from:u.to,cnt:1,lock:!!lockInfo(acc,vil,u.id,u.to),busy:true});
     }
   }
-  const q=S.catQ.trim().toLowerCase();
-  return out.filter(x=>(S.catAll||!x.lock) && (!q||CAT[x.id].n.toLowerCase().includes(q)));
+  // búsqueda sin importar tildes ni mayúsculas ("canon" encuentra "Cañón"); varias palabras deben aparecer todas
+  const words=normTxt(S.catQ).split(/\s+/).filter(Boolean);
+  return out.filter(x=>(S.catAll||!x.lock) && (!words.length||words.every(w=>normTxt(CAT[x.id].n).includes(w))));
 }
+function normTxt(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/gi,"n").toLowerCase().trim(); }
 function catalogHtml(acc, vil){
   const allItems=catalogItems(acc,vil);
   const cnt={}; allItems.forEach(x=>{cnt[CAT[x.id].g]=(cnt[CAT[x.id].g]||0)+1});
@@ -1685,6 +1737,41 @@ function equipmentHtml(acc){
       <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">${x.l}/${x.m}</span></div><div class="sub">${x.next?`Siguiente: ${oreRow(x.next)}`:"Al máximo"}</div></div>
       <span class="eqbtns">${x.next?`<button class="btn icon" data-act="equp" data-acc="${esc(acc._id)}" data-id="${x.id}" aria-label="Subir un nivel">+1</button>`:""}<button class="btn icon eqown" data-act="eqown" data-v="0" data-acc="${esc(acc._id)}" data-id="${x.id}" title="Marcar como que no lo tienes">No lo tengo</button></span>
     </div>`).join("")}</div></div>`).join("")}
+  </details>`;
+}
+/* Uso del equipamiento en lo más alto de la clasificación (cocstats.cc/meta, noviembre de 2026).
+   Es el % de ataques que lo llevan, la mejor pista pública de lo que más gana. Habrá que actualizarlo de vez en cuando. */
+const EQ_META_DATE="noviembre de 2026";
+const EQ_META={"Balón punzante":88.6,"Brazalete de la sierpe":57.9,"Botas de terremoto":30.4,"Guantelete gigante":11.6,"Galopalo":8,"Vampigote":1.5,"Frasco de furia":1.4,"Bárbaro títere":0.5,
+  "Figura de acción":90.9,"Flecha gigante":61.2,"Espejo mágico":21.3,"Curandera títere":14.5,"Flecha monolítica":10.2,"Flecha congelada":1.5,"Frasco de invisibilidad":0.3,"Arquera títere":0.1,
+  "Libro eterno":72.6,"Libro curativo":39.1,"Gema de furia":36.6,"Antorcha heroica":26.7,"Gema vital":16.4,"Bola de fuego":7.3,"Globo magmático títere":1.3,
+  "Lanza cohete":86.8,"Botas eléctricas":67.6,"Escudo letal":31.6,"Frasco de aceleración":7.2,"Copo de escarcha":3.2,"Montapuercos títere":2.9,"Gema real":0.7,
+  "Orbe oscuro":92.4,"Bastón de meteoritos":75.1,"Corona tenebrosa":11.6,"Escolta títere":8.3,"Pantalones de metal":8.1,"Mancuerna de hierro":4.5,
+  "Corazón ardiente":71.9,"Colmillos eléctricos":61.4,"Mochila cohete":39.6,"Pistola aturdidora":16.5,"Fuelle llameante":10.6};
+/* Minerales: en qué gastarlos primero (lo más usado arriba) y hasta dónde te llega con lo que tienes */
+function orePlanHtml(acc){
+  const eq=acc.eq||{}; if(!Object.keys(eq).length) return "";
+  const bs=maxLvl(acc.inv||{},ID_SMITH), th=acc.th||0, have=(acc.ore||[0,0,0]).slice();
+  const list=Object.keys(eq).filter(id=>EQ[id]&&eqOwned(acc,id)).map(id=>{ const e=EQ[id], l=eq[id], m=eqMax(id,bs,th);
+    const need=[0,0,0]; for(let x=l; x<m; x++) (e.c[x-1]||[0,0,0]).forEach((v,i)=>need[i]+=v);
+    return {id, n:e.n, h:e.h, l, m, need, use:EQ_META[e.n]}; }).filter(x=>x.l<x.m && x.use!==undefined)
+    .sort((a,b)=>b.use-a.use);
+  if(!list.length) return "";
+  // con lo que tienes: se va subiendo nivel a nivel en el orden de la lista (solo lo que usa más del 20 %)
+  const left=have.slice(), plan=[]; const hasOre=have.some(v=>v>0);
+  if(hasOre) for(const x of list.filter(x=>x.use>=20)){ let l=x.l; while(l<x.m){ const c=EQ[x.id].c[l-1]||[0,0,0]; if(c.some((v,i)=>v>left[i])) break; c.forEach((v,i)=>left[i]-=v); l++; } if(l>x.l) plan.push([x,l]); }
+  const ks=["shiny_ore","glowy_ore","starry_ore"], kn=["Brillante","Resplandeciente","Estelar"];
+  return `<details class="panel" ${S.oreOpen?"open":""} data-ored="1"><summary><b>Minerales: qué subir primero</b> <span class="muted small">por uso en lo más alto de la clasificación</span></summary>
+    <div class="havebox"><div class="acc-label" style="margin-bottom:4px">Mineral que tienes (opcional)</div><div class="haves">${ks.map((k,i)=>`<label class="have">${img("res_"+k,0,"bi")}<input class="orehave" data-acc="${esc(acc._id)}" data-i="${i}" type="text" inputmode="numeric" placeholder="0" value="${have[i]?esc(Number(have[i]).toLocaleString("es-ES")):""}" aria-label="Mineral ${kn[i].toLowerCase()} que tienes"></label>`).join("")}</div></div>
+    ${hasOre?`<div class="acc-label" style="margin:8px 0 4px">Con lo que tienes te llega para</div>${plan.length?`<div class="list">${plan.map(([x,l])=>`<div class="nrow"><div class="tile sm">${img("eq_"+x.id,0)}</div><div><div class="nm">${esc(x.n)} <span class="lvl">${x.l} → ${l}</span></div><div class="sub">${esc(x.h)} · lo usa el ${String(x.use).replace(".",",")} %</div></div></div>`).join("")}</div><div class="small muted">Te sobra: ${oreRow(left)||"nada"}</div>`:`<div class="small muted">Aún no te llega para el siguiente nivel de lo más usado.</div>`}`:""}
+    <div class="acc-label" style="margin:10px 0 4px">Prioridad (lo que tienes sin maxear)</div>
+    ${(()=>{ const row=x=>`<div class="nrow ${x.use<20?"lowuse":""}"><div class="tile sm">${img("eq_"+x.id,0)}</div>
+      <div><div class="nm">${esc(x.n)} <span class="lvl">${x.l}/${x.m}</span> <span class="usep">${String(x.use).replace(".",",")} %</span></div>
+      <div class="sub">${esc(x.h)} · hasta el máximo: ${oreRow(x.need)}</div></div></div>`;
+      const top=list.filter(x=>x.use>=20), rest=list.filter(x=>x.use<20);
+      return `<div class="list">${top.map(row).join("")||`<div class="small muted">Lo más usado ya lo tienes al máximo.</div>`}</div>
+      ${rest.length?`<details class="sub"><summary>Poco usado (${rest.length}) · mejor no gastar aquí</summary><div class="list">${rest.map(row).join("")}</div></details>`:""}`; })()}
+    <div class="small muted">% = ataques de lo más alto de la clasificación que llevan ese equipamiento (cocstats.cc, ${EQ_META_DATE}). Es la mejor pista pública de lo que más gana; no hay datos públicos de % de victoria por equipamiento.</div>
   </details>`;
 }
 /* Muros: también instantáneos; cuántos te quedan de cada nivel y lo que cuestan */
@@ -1813,11 +1900,13 @@ function renderAcc(acc, now){
   </div>
   ${freeHtml(acc,vil,now)}
   ${catalogHtml(acc,vil)}
-  ${vil==="h"?equipmentHtml(acc):""}
+  ${vil==="h"?equipmentHtml(acc)+orePlanHtml(acc):""}
   ${magicHtml(acc,vil,now)}
   ${planHtml(acc,vil,now)}
   ${resourcesHtml(acc,vil,now)}
+  ${vil==="h"?gemsHtml(acc,now):""}
   ${progressHtml(acc,vil,now)}
+  ${vil==="h"?thReadyHtml(acc,now):""}
   ${wallsHtml(acc,vil)}
   ${Object.keys(acc.inv||{}).length?"":accSettings(acc)}`;
 }
@@ -2053,7 +2142,7 @@ setInterval(()=>{
 },1000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && S.ready){ checkDone(); render(); } });
 if(!NATIVE) setInterval(wnTick, 20000);
-document.addEventListener("toggle", e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.resd) S.resOpen=d.open; }, true);
+document.addEventListener("toggle", e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.resd) S.resOpen=d.open; if(d&&d.dataset&&d.dataset.ored) S.oreOpen=d.open; if(d&&d.dataset&&d.dataset.thrd) S.thrOpen=d.open; if(d&&d.dataset&&d.dataset.gemd) S.gemOpen=d.open; }, true);
 document.addEventListener("click",ev=>{
   const el=ev.target.closest("[data-act]"); if(!el) return;
   const act=el.dataset.act;
@@ -2382,6 +2471,16 @@ document.addEventListener("input",ev=>{
 });
 document.addEventListener("change",ev=>{
   const t=ev.target;
+  if(t.classList && t.classList.contains("gemin")){
+    const acc=accounts().find(a=>a._id===t.dataset.acc); if(!acc) return;
+    const k=t.dataset.k, v=k==="gemGoalName"?String(t.value||"").slice(0,40):(+String(t.value||"").replace(/[^\d]/g,"")||0);
+    S.gemOpen=true; saveAcc({...acc, [k]:v}); return;
+  }
+  if(t.classList && t.classList.contains("orehave")){
+    const acc=accounts().find(a=>a._id===t.dataset.acc); if(!acc) return;
+    const ore=(acc.ore||[0,0,0]).slice(); ore[+t.dataset.i]=+String(t.value||"").replace(/[^\d]/g,"")||0;
+    S.oreOpen=true; saveAcc({...acc, ore}); return;
+  }
   if(t.classList && t.classList.contains("haveres")){
     const acc=accounts().find(a=>a._id===t.dataset.acc); if(!acc) return;
     const n=+String(t.value||"").replace(/[^\d]/g,"")||0, have={...(acc.have||{})};

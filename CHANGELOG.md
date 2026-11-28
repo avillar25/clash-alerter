@@ -2,6 +2,12 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.19 — 28/11/2026
+- Minerales: qué equipamiento subir primero, ordenado por lo que más se usa en lo más alto de la clasificación, y hasta dónde te llega con el mineral que tienes.
+- ¿Listo para el siguiente ayuntamiento?: % de héroes, ejército, laboratorio y mascotas al máximo, y lo de ataque que te falta.
+- Gemas: lo que te queda por comprar (ayudantes y una meta tuya) y, con lo que ganas a la semana, para cuándo llegas.
+- El buscador de mejoras ya no tiene en cuenta tildes ni la ñ ("canon" encuentra "Cañón").
+
 ## v1.18 — 28/11/2026
 - Modo oscuro: Ajustes → Modo oscuro (Claro, Oscuro o Como el sistema). La aldea principal pasa a una madera oscura; la base del constructor sigue en su azul noche.
 
