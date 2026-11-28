@@ -1269,11 +1269,18 @@ function widgetPayload(now){
 async function widgetSync(){
   if(!NATIVE||!P.Preferences) return;
   try{ await P.Preferences.set({key:"widget", value:JSON.stringify(widgetPayload(Date.now()))}); const W=widgetPlugin(); if(W) await W.refresh(); }catch(e){}
+  // datos que necesita la sincronización en segundo plano (nombres, aldea de cada cosa, textos)
+  try{ if(!widgetSync.meta){ const names={}, vil={}; for(const [id,c] of Object.entries(CAT)){ names[id]=c.n; vil[id]=vilOf(+id); }
+      widgetSync.meta=JSON.stringify({names, vil, hn:HELPERS, noNotif:Object.keys(HELPER_NO_NOTIF), colors:ACC_COLORS,
+        free:{b:"Constructor libre",bb:"Constructor de la base libre",l:"Laboratorio libre",bl:"Laboratorio estelar libre",p:"Casa de mascotas libre"}});
+      await P.Preferences.set({key:"bg-meta", value:widgetSync.meta}); } }catch(e){}
 }
 /* Al tocar el widget: es.alexvillar.clashalerter://cuenta/ID abre esa cuenta */
 function openFromUrl(url){
   const m=String(url||"").match(/:\/\/cuenta\/([^?#]+)/); if(!m) return;
-  const id=decodeURIComponent(m[1]); if(S.docs[id]){ S.view=id; closeModal(); render(); window.scrollTo(0,0); }
+  if(syncOn()) syncNow();
+  const id=decodeURIComponent(m[1]); const v=String(url).match(/[?&]vil=(h|bb)\b/);
+  if(S.docs[id]){ S.view=id; if(v) S.vil=v[1]; closeModal(); checkDone(); render(); window.scrollTo(0,0); }
 }
 async function syncNotifications(){
   const LN=P.LocalNotifications; if(!NATIVE||!LN) return;
