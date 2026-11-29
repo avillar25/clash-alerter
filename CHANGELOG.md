@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.21 — 29/11/2026
+- El botón "Terminar ya" de las mejoras en curso lleva siempre el icono de la gema.
+
 ## v1.20 — 29/11/2026
 - Sincronización en segundo plano: cada 15 minutos aproximadamente (con internet), aunque no abras la app, el móvil mira si cambiaste algo en el PC. Si es así, actualiza el widget y programa los avisos de las mejoras que empezaste allí.
 - Al tocar un aviso de esos, se abre la cuenta y la aldea de la mejora.

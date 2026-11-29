@@ -1452,7 +1452,7 @@ function upRow(acc, up, now, showAcc){
     else ntHtml="";
   }
   const st={k:left>0?"run":"done"};
-  if(st.k!=="done") act+=`<button class="btn finish" data-act="finish" data-acc="${esc(acc._id)}" data-u="${esc(up.u)}">${img(finishOptions(up)[0]==="gems"?"mi_gems":FINISH[finishOptions(up)[0]][1],0,"bi")}Terminar ya</button>`;
+  if(st.k!=="done") act+=`<button class="btn finish" data-act="finish" data-acc="${esc(acc._id)}" data-u="${esc(up.u)}">${img("mi_gems",0,"bi")}Terminar ya</button>`;
   if(st.k!=="done" && GOBLIN[up.w] && vilOf(up.id)==="h") act+=`<button class="btn gob ${up.gob?"on":""}" data-act="gobswap" data-acc="${esc(acc._id)}" data-u="${esc(up.u)}" title="${up.gob?"La está haciendo un constructor normal, no el duende":"La está haciendo el "+esc(GOBLIN[up.w].toLowerCase())}">${img("goblin_builder",0,"bi")}${up.gob?"Era un constructor":"Era el duende"}</button>`;
   if(st.k!=="done") act+=`<button class="btn" data-act="adjust" data-acc="${esc(acc._id)}" data-u="${esc(up.u)}">Ajustar tiempo</button><button class="btn" data-act="cancel" data-acc="${esc(acc._id)}" data-u="${esc(up.u)}">Cancelar</button>`;
   return `<div class="up ${up.w} ${vil==="bb"&&!isLab(up.w)?"bb":""} ${showAcc?"withacc":""}" ${showAcc?`style="--ac:${accColor(acc)}"`:""}>
