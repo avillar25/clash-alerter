@@ -2,6 +2,10 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.23 — 30/11/2026
+- Ayudantes: comparten un mismo ciclo de 23 h, como en el juego. Si asignas el aprendiz y horas después el ayudante de laboratorio, los dos vuelven a estar disponibles a la vez (antes la app le contaba 23 h desde que lo asignabas a cada uno).
+- "Hasta que acabe la mejora": cada vuelta del ayudante se cuenta con el ciclo de 23 h (antes 24 h).
+
 ## v1.22 — 30/11/2026
 - Segundo plano: si cambias algo en el PC, el móvil ya guarda los datos nuevos aunque no abras la app (al abrirla salen bien desde el primer momento).
 - Segundo plano: se quitan los avisos viejos de "constructor sin trabajo" cuando en el PC ya le pusiste una mejora, y se programan los nuevos.

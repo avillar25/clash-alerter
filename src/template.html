@@ -712,6 +712,13 @@ function boostedLeft(left, speed, durMs){ return left <= speed*durMs ? left/spee
 /* Ayudante asignado hasta que acabe: cada día trabaja 1 h (a velocidad 1+nivel) y descansa 23 h */
 /* Tiempo de reloj que dura un impulso (para explicar "avanza 4 h en 1 h") */
 function boostWin(k, opts){ const B=BOOSTS[k]||{}; return ((opts&&opts.min)||B.min||(B.clock?20:60))*60000; }
+/* Fin del ciclo de ayudantes en curso: si algún ayudante se asignó dentro del ciclo actual, el ciclo acaba
+   cuando acabe el suyo; si no, empieza uno nuevo ahora (23 h) */
+function helperCycleEnd(acc, now){
+  const H=3600000; let cyc=0;
+  for(const h of Object.values(acc.helpers||{})) if(h&&h.end>now&&!h.on&&h.end-now<=23*H) cyc=Math.max(cyc,h.end);
+  return cyc || now+23*H;
+}
 function helperUntilDone(left, speed){
   const H=3600000; let rem=left, el=0, n=0;
   while(rem>0){
@@ -739,8 +746,10 @@ function applyBoost(acc, key, now, opts={}){
   });
   let helpers=acc.helpers, clock=acc.clock;
   if(B.helper){ const old=(helpers||{})[B.helper]||{}; const c=changed[0];
-    // asignado: queda ocupado hasta que acabe la mejora (y su descanso del último día)
-    const end = opts.until&&c ? Math.max(now+c.after, now+(c.windows-1)*24*3600000+24*3600000) : now+23*3600000;
+    // Los ayudantes comparten un mismo ciclo de 23 h: empieza al asignar el primero del día, y los que asignes
+    // después vuelven a estar disponibles a la vez que él (no 23 h después de asignarlos)
+    const H=3600000, cyc=helperCycleEnd(acc, now);
+    const end = opts.until&&c ? Math.max(now+c.after, cyc+(c.windows-1)*23*H) : cyc;
     helpers={...(helpers||{}), [B.helper]:{...old, lvl:opts.lvl||old.lvl||1, end, ...(opts.until&&c?{on:c.u}:{on:undefined})}}; }
   // los boosts generales siguen activos un rato: lo que empieces mientras tanto también se acelera
   let act=(acc.act||[]).filter(a=>a.to>now);
