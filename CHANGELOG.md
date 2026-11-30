@@ -2,6 +2,12 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.22 — 30/11/2026
+- Segundo plano: si cambias algo en el PC, el móvil ya guarda los datos nuevos aunque no abras la app (al abrirla salen bien desde el primer momento).
+- Segundo plano: se quitan los avisos viejos de "constructor sin trabajo" cuando en el PC ya le pusiste una mejora, y se programan los nuevos.
+- Al abrir la app, mientras se actualiza con los cambios del PC sale "Actualizando…" en vez de mostrar datos viejos sin avisar.
+- Ajustes → Sincronizar: se ve cuándo fue la última comprobación en segundo plano.
+
 ## v1.21 — 29/11/2026
 - El botón "Terminar ya" de las mejoras en curso lleva siempre el icono de la gema.
 

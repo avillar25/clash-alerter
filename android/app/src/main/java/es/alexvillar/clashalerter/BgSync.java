@@ -4,6 +4,7 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
+import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -57,6 +58,7 @@ public class BgSync extends Worker {
     static void run(Context ctx) throws Exception {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cfgS = sp.getString("gh-sync", null); if (cfgS == null) return;
+        sp.edit().putString("bg-at", String.valueOf(System.currentTimeMillis())).apply();
         JSONObject cfg = new JSONObject(cfgS);
         String token = cfg.optString("token", ""), gist = cfg.optString("gist", "");
         if (token.isEmpty() || gist.isEmpty()) return;
@@ -78,9 +80,13 @@ public class BgSync extends Worker {
         List<String> keys = new ArrayList<>();
         for (Iterator<String> it = local.keys(); it.hasNext();) { String k = it.next(); if (k.startsWith("acc_")) keys.add(k); }
         for (Iterator<String> it = remote.keys(); it.hasNext();) { String k = it.next(); if (k.startsWith("acc_") && !keys.contains(k)) keys.add(k); }
-        boolean newer = false;
+        boolean newer = false, wroteLocal = false;
         List<JSONObject> accs = new ArrayList<>();
         long now = System.currentTimeMillis();
+        long syncAt = parseLong(sp.getString("sync-at", "0"));
+        JSONObject st = remote.optJSONObject("settings"); if (st == null) st = local.optJSONObject("settings");
+        double idleH = st != null && st.has("idleH") ? st.optDouble("idleH", 2) : 2;
+        boolean idleOn = st == null || st.optBoolean("idleOn", true);
         for (String k : keys) {
             JSONObject l = local.optJSONObject(k), r = remote.optJSONObject(k);
             long lm = l == null ? -1 : l.optLong("_mt", 0), rm = r == null ? -1 : r.optLong("_mt", 0);
@@ -88,9 +94,16 @@ public class BgSync extends Worker {
             JSONObject use = rm > lm ? r : l; if (use == null) continue;
             use.put("_id", k);
             accs.add(use);
-            if (rm > lm) { newer = true; scheduleNew(ctx, use, l, meta, now); }
+            if (rm > lm) {
+                newer = true;
+                rescheduleAccount(ctx, use, l, meta, now, idleOn, idleH);
+                // si en este móvil no había nada sin subir, se guarda ya la versión nueva: al abrir la app sale bien desde el principio
+                if (l == null || lm <= syncAt) { JSONObject copy = new JSONObject(use.toString()); copy.remove("_id"); local.put(k, copy); wroteLocal = true; }
+            }
         }
-        sp.edit().putString("bg-last", upd).apply();
+        SharedPreferences.Editor ed = sp.edit().putString("bg-last", upd);
+        if (wroteLocal) ed.putString("coc-avisos", local.toString());
+        ed.apply();
         if (!newer) return;
         // widget con los datos nuevos (mismo formato que el que escribe la app)
         accs.sort((a, b) -> Integer.compare(a.optInt("order", 0), b.optInt("order", 0)));
@@ -128,32 +141,67 @@ public class BgSync extends Worker {
         WidgetData.updateAll(ctx);
     }
 
-    /** Avisos de las mejoras que solo existen (o cambiaron) en el otro dispositivo; las demás ya las programó la app */
-    static void scheduleNew(Context ctx, JSONObject acc, JSONObject local, JSONObject meta, long now) {
+    /** La cuenta cambió en el otro dispositivo: se quitan los avisos viejos (fin y "sin trabajo") y se programan los nuevos */
+    static void rescheduleAccount(Context ctx, JSONObject acc, JSONObject local, JSONObject meta, long now, boolean idleOn, double idleH) {
+        JSONObject names = meta.optJSONObject("names"), vil = meta.optJSONObject("vil"), free = meta.optJSONObject("free"), shortN = meta.optJSONObject("short");
+        JSONArray old = local == null ? null : local.optJSONArray("ups");
+        for (int k = 0; old != null && k < old.length(); k++) {
+            JSONObject u = old.optJSONObject(k); if (u == null) continue;
+            cancel(ctx, nid(u.optString("u") + ":end")); cancel(ctx, nid(u.optString("u") + ":idle"));
+        }
         JSONArray us = acc.optJSONArray("ups"); if (us == null) return;
-        JSONObject names = meta.optJSONObject("names"), vil = meta.optJSONObject("vil"), free = meta.optJSONObject("free");
+        JSONObject cap = acc.optJSONObject("cap");
+        String accName = acc.optString("name"), accId = acc.optString("_id");
         for (int k = 0; k < us.length(); k++) {
             JSONObject u = us.optJSONObject(k); if (u == null) continue;
             long end = u.optLong("end"); if (end <= now + 5000) continue;
-            if (sameInLocal(local, u.optString("u"), end)) continue;
-            String w = u.optString("w", "b");
-            String title = (w.equals("l") || w.equals("bl") ? "🧪" : w.equals("p") ? "🐾" : "⚒️") + " " + acc.optString("name") + ": " + name(names, u) + " terminada";
-            String body = u.optInt("from") + " → " + u.optInt("to") + " · " + (free != null ? free.optString(w, "Trabajador libre") : "Trabajador libre");
+            String w = u.optString("w", "b"), uid = u.optString("u"), n = name(names, u);
             String v = vil != null ? vil.optString(String.valueOf(u.optInt("id")), "h") : "h";
-            int id = nid(u.optString("u") + ":end");
-            Intent i = new Intent(ctx, BgNotify.class);
-            i.putExtra("id", id); i.putExtra("title", title); i.putExtra("body", body);
-            i.putExtra("acc", acc.optString("_id")); i.putExtra("u", u.optString("u")); i.putExtra("end", end);
-            i.putExtra("url", WidgetData.SCHEME + "://cuenta/" + Uri.encode(acc.optString("_id")) + "?vil=" + v);
-            int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-            PendingIntent pi = PendingIntent.getBroadcast(ctx, id, i, fl);
-            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-            if (am == null) continue;
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi);
-            else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi);
-            else am.setExact(AlarmManager.RTC_WAKEUP, end, pi);
+            String emo = w.equals("l") || w.equals("bl") ? "🧪" : w.equals("p") ? "🐾" : "⚒️";
+            schedule(ctx, nid(uid + ":end"), end, emo + " " + accName + ": " + n + " terminada",
+                u.optInt("from") + " → " + u.optInt("to") + " · " + (free != null ? free.optString(w, "Trabajador libre") : "Trabajador libre"), accId, v, uid);
+            if (!idleOn || u.optBoolean("gob")) continue;
+            long at = end + (long) (idleH * 3600000L);
+            int c = cap == null ? 0 : cap.optInt(w, 0), busyThen = 0;
+            for (int q = 0; q < us.length(); q++) { JSONObject x = us.optJSONObject(q); if (x != null && w.equals(x.optString("w")) && !x.optBoolean("gob") && x.optLong("end") > at) busyThen++; }
+            if (c > 0 && busyThen < c) {
+                String wn = shortN != null ? shortN.optString(w, "trabajador") : "trabajador";
+                String hs = (idleH == Math.floor(idleH)) ? String.valueOf((long) idleH) : String.valueOf(idleH);
+                schedule(ctx, nid(uid + ":idle"), at, "💤 " + accName + ": " + wn.toLowerCase() + " sin trabajo",
+                    "Lleva " + hs + " h libre desde que terminó " + n + ". Pon otra mejora.", accId, v, uid);
+            }
         }
     }
+
+    static void schedule(Context ctx, int id, long at, String title, String body, String accId, String v, String uid) {
+        Intent i = new Intent(ctx, BgNotify.class);
+        i.putExtra("id", id); i.putExtra("title", title); i.putExtra("body", body); i.putExtra("set", System.currentTimeMillis());
+        i.putExtra("url", WidgetData.SCHEME + "://cuenta/" + Uri.encode(accId) + "?vil=" + v);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, id, i, fl);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE); if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        else am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
+    }
+
+    /** Quita un aviso programado: tanto el de la app (avisos locales) como uno nuestro con el mismo número */
+    static void cancel(Context ctx, int id) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE); if (am == null) return;
+        try {
+            Intent li = new Intent(ctx, TimedNotificationPublisher.class);
+            int f = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            PendingIntent p = PendingIntent.getBroadcast(ctx, id, li, f);
+            am.cancel(p); p.cancel();
+        } catch (Exception ignored) {}
+        try {
+            Intent bi = new Intent(ctx, BgNotify.class);
+            PendingIntent p = PendingIntent.getBroadcast(ctx, id, bi, PendingIntent.FLAG_NO_CREATE | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+            if (p != null) { am.cancel(p); p.cancel(); }
+        } catch (Exception ignored) {}
+    }
+
+    static long parseLong(String v) { try { return Long.parseLong(v); } catch (Exception e) { return 0; } }
 
     static boolean sameInLocal(JSONObject local, String u, long end) {
         if (local == null) return false;
@@ -194,12 +242,9 @@ public class BgSync extends Worker {
         @Override
         public void onReceive(Context ctx, Intent in) {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE); if (nm == null) return;
-            // si mientras tanto abriste la app, ella ya tiene esta mejora y su propio aviso: no se repite
-            try {
-                JSONObject local = new JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("coc-avisos", "{}"));
-                JSONObject a = local.optJSONObject(in.getStringExtra("acc"));
-                if (a != null && sameInLocal(a, in.getStringExtra("u"), in.getLongExtra("end", 0))) return;
-            } catch (Exception ignored) {}
+            // si después abriste la app, ella ya reprogramó sus avisos con los datos buenos: este sobra
+            long notifAt = parseLong(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("notif-at", "0"));
+            if (notifAt > in.getLongExtra("set", 0)) return;
             Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(in.getStringExtra("url")), ctx, MainActivity.class);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int id = in.getIntExtra("id", 1);
