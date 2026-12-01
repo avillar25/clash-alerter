@@ -140,6 +140,7 @@ img.gemi{width:12px;height:15px;vertical-align:-2px;margin-left:3px;object-fit:c
 .wprev .wp-l{color:#9fb0c8}.wprev .wp-t{font-size:20px;font-weight:700;color:#f2b632}.wprev .wp-n{font-size:11px}
 .evrow.now b{color:var(--ok)}
 .hp.ready{background:var(--ok-soft);border-color:transparent}
+.hp.again{background:var(--warn-soft);border-color:transparent}.warnt{color:var(--warn);font-weight:800}
 .hp .btn.small{margin-top:4px;padding:3px 9px;font-size:12px;min-height:0}
 .hp .clkedit{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:4px}
 .hp .clkedit label{font-size:12px}.hp .clkedit input{width:70px;padding:3px 6px}
@@ -625,7 +626,7 @@ function mergeImport(acc, parsed){
     const sameEnd=Math.abs(o.end-nu.end)<5*60*1000;
     return {...nu, u:o.u, nt: sameEnd ? o.nt : 0};
   });
-  return {...acc, gone:goneAdd(acc, old, "i", Date.now()), tag:parsed.tag||acc.tag, th:parsed.th, bh:parsed.bh, inv:parsed.inv, ups, eq:parsed.eq, eqOwn:Object.fromEntries(Object.entries(acc.eqOwn||{}).filter(([id,v])=>!v||((parsed.eq||{})[id]||0)<=1)), helpers:parsed.helpers, clock:parsed.clock, cap:acc.capManual?acc.cap:parsed.cap, imp:parsed.imp};
+  return {...acc, gone:goneAdd(acc, old, "i", Date.now()), tag:parsed.tag||acc.tag, th:parsed.th, bh:parsed.bh, inv:parsed.inv, ups, eq:parsed.eq, eqOwn:Object.fromEntries(Object.entries(acc.eqOwn||{}).filter(([id,v])=>!v||((parsed.eq||{})[id]||0)<=1)), helpers:keepAssign(acc.helpers, parsed.helpers, ups), clock:parsed.clock, cap:acc.capManual?acc.cap:parsed.cap, imp:parsed.imp};
 }
 function applyDone(acc, now){
   const done=(acc.ups||[]).filter(u=>u.end<=now);
@@ -716,8 +717,15 @@ function boostWin(k, opts){ const B=BOOSTS[k]||{}; return ((opts&&opts.min)||B.m
    cuando acabe el suyo; si no, empieza uno nuevo ahora (23 h) */
 function helperCycleEnd(acc, now){
   const H=3600000; let cyc=0;
-  for(const h of Object.values(acc.helpers||{})) if(h&&h.end>now&&!h.on&&h.end-now<=23*H) cyc=Math.max(cyc,h.end);
+  for(const h of Object.values(acc.helpers||{})) if(h&&h.end>now&&h.end-now<=23*H) cyc=Math.max(cyc,h.end);
   return cyc || now+23*H;
+}
+/* Al importar el JSON: el juego no sabe que tienes un ayudante "hasta que acabe"; se conserva esa asignación
+   mientras la mejora siga en curso */
+function keepAssign(oldH, newH, ups){
+  const out={...(newH||{})};
+  for(const [id,h] of Object.entries(oldH||{})) if(h&&h.on&&(ups||[]).some(u=>u.u===h.on)&&out[id]) out[id]={...out[id], on:h.on};
+  return out;
 }
 function helperUntilDone(left, speed){
   const H=3600000; let rem=left, el=0, n=0;
@@ -749,7 +757,8 @@ function applyBoost(acc, key, now, opts={}){
     // Los ayudantes comparten un mismo ciclo de 23 h: empieza al asignar el primero del día, y los que asignes
     // después vuelven a estar disponibles a la vez que él (no 23 h después de asignarlos)
     const H=3600000, cyc=helperCycleEnd(acc, now);
-    const end = opts.until&&c ? Math.max(now+c.after, cyc+(c.windows-1)*23*H) : cyc;
+    // "hasta que acabe": en el juego hay que volver a asignarlo cada ciclo; aquí se queda apuntado a esa mejora
+    const end = cyc;
     helpers={...(helpers||{}), [B.helper]:{...old, lvl:opts.lvl||old.lvl||1, end, ...(opts.until&&c?{on:c.u}:{on:undefined})}}; }
   // los boosts generales siguen activos un rato: lo que empieces mientras tanto también se acelera
   let act=(acc.act||[]).filter(a=>a.to>now);
@@ -1237,7 +1246,9 @@ function plannedNotifications(now){
     const nxt=u=>next[u.u]?`${CAT[next[u.u].id].n} ${stepTxt(next[u.u].id,next[u.u].from)}`:"";
     // 1: ayudantes listos otra vez
     for(const [hid,h] of Object.entries(a.helpers||{})) if(h&&(h.lvl>0||!HELPER_REQ[hid])&&h.end>now+5000&&HELPERS[hid]&&!HELPER_NO_NOTIF[hid])
-      list.push({go:[a._id,"h"], id:nid(a._id+":helper:"+hid), title:`🧑‍🔧 ${a.name}: ${HELPERS[hid]} disponible`, body:`Ya puedes volver a usar ${HELPERS[hid].toLowerCase()==="aprendiz"?"al aprendiz":"al "+HELPERS[hid].toLowerCase()}.`, at:h.end});
+      { const onU=h.on&&(a.ups||[]).find(u=>u.u===h.on&&u.end>h.end);
+        list.push({go:[a._id,"h"], id:nid(a._id+":helper:"+hid), title:onU?`🧑‍🔧 ${a.name}: vuelve a asignar ${HELPERS[hid].toLowerCase()==="aprendiz"?"al aprendiz":"al "+HELPERS[hid].toLowerCase()}`:`🧑‍🔧 ${a.name}: ${HELPERS[hid]} disponible`,
+          body:onU?`Asígnalo otra vez a ${CAT[onU.id]?CAT[onU.id].n:"la mejora"} en el juego para que acabe a la hora prevista.`:`Ya puedes volver a usar ${HELPERS[hid].toLowerCase()==="aprendiz"?"al aprendiz":"al "+HELPERS[hid].toLowerCase()}.`, at:h.end}); }
     if(a.clock && a.clock>now+5000) list.push({go:[a._id,"bb"], id:nid(a._id+":clock"), title:`⏰ ${a.name}: torre del reloj lista`, body:"Ya puedes volver a activar la torre del reloj en la base del constructor.", at:a.clock});
     for(const u of a.ups||[]){
       if(u.end<=now+5000) continue;
@@ -1441,9 +1452,10 @@ function helpersHtml(acc, vil, now){
       const cost=locked
         ? `<span class="small">Desbloquear: <b>${gem(helperGems(id,0,1))}</b>${max>1?` · al máximo (nivel ${max}): ${gem(toMax)}`:""}</span>`
         : toMax?`<span class="small">Siguiente nivel: ${gem(helperGems(id,lv,lv+1))} · al máximo (nivel ${max}): ${gem(toMax)}</span>`:(HELPER_REQ[id]?`<span class="small">Al máximo con tu ayuntamiento</span>`:"");
-      const onU=!locked&&h.on&&!ready?(acc.ups||[]).find(u=>u.u===h.on&&u.end>now):null;
-      const st=locked?"":(ready?"Disponible":`<span class="num" data-end="${h.end}" data-plain="1">${fmtCountdown(h.end-now)}</span>`);
-      out.push(`<div class="hp ${locked?"locked":ready?"ready":""}">${img("h_"+id,0)}<div><b>${esc(HELPERS[id])}</b>${sel}${onU?`<span class="small">En ${esc(CAT[onU.id].n)} hasta que acabe</span>`:""}${st}${cost}${locked?"":availCtl(acc, id, ready, 23)}</div></div>`);
+      const onU=!locked&&h.on?(acc.ups||[]).find(u=>u.u===h.on&&u.end>now):null;
+      const again=onU&&ready;   // toca volver a asignarlo en el juego para que el tiempo calculado se cumpla
+      const st=locked?"":again?`<b class="warnt">Vuelve a asignarlo en el juego</b>`:(ready?"Disponible":`<span class="num" data-end="${h.end}" data-plain="1">${fmtCountdown(h.end-now)}</span>`);
+      out.push(`<div class="hp ${locked?"locked":again?"again":ready?"ready":""}">${img("h_"+id,0)}<div><b>${esc(HELPERS[id])}</b>${sel}${onU?`<span class="small">En ${esc(CAT[onU.id].n)} hasta que acabe</span>`:""}${st}${cost}${again?`<button class="btn small primary" data-act="hlpagain" data-acc="${esc(acc._id)}" data-k="${id}">Ya lo he asignado</button>`:""}${locked?"":availCtl(acc, id, ready, 23)}</div></div>`);
     }
   }
   if(vil==="bb" && (acc.clock || maxLvl(acc.inv||{},1000039))){
@@ -2205,6 +2217,11 @@ document.addEventListener("click",ev=>{
     while(j>=0&&j<plan.length&&vilOf(plan[j].id)!==vilOf(plan[i].id)) j+=d;
     if(j<0||j>=plan.length) return;
     [plan[i],plan[j]]=[plan[j],plan[i]]; saveAcc({...acc, plan}); return;
+  }
+  if(act==="hlpagain"){
+    const acc=accounts().find(a=>a._id===el.dataset.acc); if(!acc) return;
+    const k=el.dataset.k, hs={...(acc.helpers||{})}; hs[k]={...(hs[k]||{lvl:1}), end:helperCycleEnd(acc, Date.now())};
+    saveAcc({...acc, helpers:hs}); toast(`${HELPERS[k]}: asignado otra vez. Disponible ${fmtWhen(hs[k].end)}.`); return;
   }
   if(act==="avedit"){ S.avEdit=el.dataset.acc?el.dataset.acc+":"+el.dataset.k:null; render(); if(S.avEdit){ const i=document.getElementById("av-"+el.dataset.acc+"-"+el.dataset.k); if(i) i.focus(); } return; }
   if(act==="avready"||act==="avset"){

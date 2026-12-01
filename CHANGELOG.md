@@ -2,6 +2,10 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.25 — 01/12/2026
+- Ayudante "hasta que acabe": como en el juego, se queda ocupado solo hasta que empieza el siguiente ciclo de 23 h. Entonces la app te avisa ("vuelve a asignarlo") y en su recuadro sale "Vuelve a asignarlo en el juego" con el botón "Ya lo he asignado". La mejora sigue con el tiempo calculado.
+- Al importar el JSON del juego ya no se pierde a qué mejora tenías asignado el ayudante.
+
 ## v1.24 — 01/12/2026
 - Pase de oro: lo que pongas en una aldea se aplica también en la otra (construcción con construcción, investigación con laboratorio estelar).
 
