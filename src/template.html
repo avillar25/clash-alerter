@@ -2511,8 +2511,10 @@ document.addEventListener("change",ev=>{
   if(t.classList && t.classList.contains("sumlist")){ save("settings", {...settings(), sumList:t.checked}); toast(t.checked?"El Resumen mostrará las mejoras en curso.":"El Resumen ya no muestra las mejoras en curso."); return; }
   if(t.dataset && t.dataset.boost){
     const acc=accounts().find(a=>a._id===t.dataset.acc); if(!acc) return;
-    saveAcc({...acc, gp:{...(acc.gp||{}), [t.dataset.boost]:+t.value}});
-    toast("Tiempos recalculados con "+(+t.value)+" % menos de "+(t.dataset.boost==="b"||t.dataset.boost==="bb"?"construcción":"investigación")); return;
+    // el pase de oro es el mismo en las dos aldeas: construcción ↔ construcción (BC), investigación ↔ laboratorio estelar
+    const k=t.dataset.boost, pair={b:"bb",bb:"b",l:"bl",bl:"l"}[k];
+    saveAcc({...acc, gp:{...(acc.gp||{}), [k]:+t.value, ...(pair?{[pair]:+t.value}:{})}});
+    toast("Tiempos recalculados con "+(+t.value)+" % menos de "+(t.dataset.boost==="b"||t.dataset.boost==="bb"?"construcción":"investigación")+" en las dos aldeas"); return;
   }
   if(t.dataset && t.dataset.hlvl){
     const acc=accounts().find(a=>a._id===t.dataset.acc); if(!acc) return;

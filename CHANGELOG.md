@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.24 — 01/12/2026
+- Pase de oro: lo que pongas en una aldea se aplica también en la otra (construcción con construcción, investigación con laboratorio estelar).
+
 ## v1.23 — 30/11/2026
 - Ayudantes: comparten un mismo ciclo de 23 h, como en el juego. Si asignas el aprendiz y horas después el ayudante de laboratorio, los dos vuelven a estar disponibles a la vez (antes la app le contaba 23 h desde que lo asignabas a cada uno).
 - "Hasta que acabe la mejora": cada vuelta del ayudante se cuenta con el ciclo de 23 h (antes 24 h).
