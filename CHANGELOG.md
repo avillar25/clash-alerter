@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.27 — 03/12/2026
+- Mientras se mejora el laboratorio (o la casa de mascotas, o el laboratorio astral), ese trabajador ya no sale como libre: cuenta como ocupado hasta que acabe la obra, y en el Resumen pone "Edificio en mejora".
+
 ## v1.26 — 03/12/2026
 - Arreglado: héroes y mascotas que salían dos veces en las mejoras disponibles (con dos niveles a la vez, o con un nivel además de la mejora en curso). Ahora cada uno sale una sola vez, con su nivel bueno.
 

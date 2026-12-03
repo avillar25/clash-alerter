@@ -793,7 +793,12 @@ function gobSwap(accId, u){
   const cap=(acc.cap||{})[up.w]||1, b=busy({...acc,ups},now)[up.w]||0;
   toast(b>cap ? `${n}: ahora la hace un constructor. La app cree que tienes ${cap} y ahora hay ${b} ocupados; si tienes más, cámbialo en Ajustes de la cuenta.` : `${n}: ahora la hace un constructor normal.`);
 }
-function busy(acc, now){ const b={b:0,l:0,p:0,bb:0,bl:0}; for(const u of acc.ups||[]) if(u.end>now&&!u.gob) b[u.w]=(b[u.w]||0)+1; return b; }
+/* Mientras se mejora el laboratorio (o la casa de mascotas, o el laboratorio astral) no se puede investigar:
+   ese trabajador cuenta como ocupado hasta que acabe la obra */
+const HOST={l:1000007, p:1000068, bl:1000046};
+function hostBlock(acc, w, now){ const id=HOST[w]; if(!id) return 0; const u=(acc.ups||[]).find(x=>x.id===id&&x.end>now); return u?u.end:0; }
+function busy(acc, now){ const b={b:0,l:0,p:0,bb:0,bl:0}; for(const u of acc.ups||[]) if(u.end>now&&!u.gob) b[u.w]=(b[u.w]||0)+1;
+  for(const w of Object.keys(HOST)) if(hostBlock(acc,w,now)) b[w]=Math.max(b[w], (acc.cap||{})[w]||1); return b; }
 /* Constructor duende / investigador duende: trabajador extra que se usa pagando gemas, uno de cada */
 const GOBLIN = {b:"Constructor duende", l:"Investigador duende"};
 function goblinUp(acc, w, now){ return (acc.ups||[]).find(u=>u.gob&&u.w===w&&u.end>now)||null; }
@@ -801,6 +806,8 @@ function goblinUp(acc, w, now){ return (acc.ups||[]).find(u=>u.gob&&u.w===w&&u.e
 function nextFree(acc, w, now){
   const cap=(acc.cap||{})[w]||0; if(!cap) return null;
   const ends=(acc.ups||[]).filter(u=>u.w===w&&u.end>now&&!u.gob).map(u=>u.end).sort((a,b)=>a-b);
+  const blk=hostBlock(acc,w,now);
+  if(blk){ const after=ends.filter(e=>e>blk); return {free:0, at:after.length>=cap?after[0]:blk, blocked:true}; }
   if(ends.length<cap) return {free:cap-ends.length, at:now};
   return {free:0, at:ends[0]};
 }
@@ -1530,7 +1537,8 @@ function upsTabsHtml(key, vil, pairs, now, showAcc, accForCap, onlyTabs){
   const content=(cur)=>{ const s=section(cur); return `${s.boostBar}
     ${s.list.length?`<div class="list">${s.list.map(([a,u])=>upRow(a,u,now,showAcc)).join("")}</div>`:`<div class="empty">${esc(s.emptyMsg)}</div>`}`; };
   const tag=onlyTabs?"div":"button";
-  return `<div class="wtabs ${onlyTabs?"static":""}" ${onlyTabs?"":'role="tablist"'}>${tabs.map(([w,n,id])=>`<${tag} class="wtab" ${onlyTabs?"":`role="tab" aria-selected="${w===cur0}" data-act="uptab" data-k="${esc(key)}" data-w="${w}"`}>${lvlImg(id)}<span>${esc(n)}</span><b>${cnt(w)}</b>${key.startsWith("all:")?(()=>{ const nx=pairs.filter(([a,u])=>u.w===w&&u.end>now).sort((x,y)=>x[1].end-y[1].end)[0]; return `<small class="wnext">${nx?"Acaba "+esc(fmtWhen(nx[1].end)):"Libre"}</small>`; })():""}</${tag}>`).join("")}</div>
+  return `<div class="wtabs ${onlyTabs?"static":""}" ${onlyTabs?"":'role="tablist"'}>${tabs.map(([w,n,id])=>`<${tag} class="wtab" ${onlyTabs?"":`role="tab" aria-selected="${w===cur0}" data-act="uptab" data-k="${esc(key)}" data-w="${w}"`}>${lvlImg(id)}<span>${esc(n)}</span><b>${cnt(w)}</b>${key.startsWith("all:")?(()=>{ const nx=pairs.filter(([a,u])=>u.w===w&&u.end>now).sort((x,y)=>x[1].end-y[1].end)[0]; const accs=(accForCap?[accForCap]:accounts()).filter(a=>(a.cap||{})[w]); const allBlk=!nx&&accs.length&&accs.every(a=>hostBlock(a,w,now));
+      return `<small class="wnext">${nx?"Acaba "+esc(fmtWhen(nx[1].end)):allBlk?"Edificio en mejora":"Libre"}</small>`; })():""}</${tag}>`).join("")}</div>
     ${onlyTabs?"":content(cur0)}`;
 }
 function ringSvg(p, col){
