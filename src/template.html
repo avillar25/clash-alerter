@@ -977,7 +977,21 @@ let col=null; const writeChains={};
 function hasPetHouse(a){ return !!((a.inv||{})["1000068"]) || (a.ups||[]).some(u=>u.id===1000068); }
 /* Constructores de la base nocturna según lo construido: Maestro + O.T.T.O. + B.O.T.O. */
 function bbBuilders(v){ const inv=v.inv||{}; const has=id=>inv[id]||(v.ups||[]).some(u=>u.id===id&&u.from>0); return (v.bh?1:0)+(has(ID_OTTO)?1:0)+(has(ID_BOTO)?1:0); }
-function accounts(){ return Object.entries(S.docs).filter(([k,v])=>k.startsWith("acc_")&&v).map(([k,v])=>({...v,_id:k,cap:{...(v.cap||{}), p:hasPetHouse(v)?1:0, ...(v.capManual?{}:{bb:Math.max((v.cap||{}).bb||0, bbBuilders(v))})}})).sort((a,b)=>(b.th||0)-(a.th||0) || (b.bh||0)-(a.bh||0) || (a.order||0)-(b.order||0)); }
+/* Héroes, mascotas y ayuntamientos son únicos: si por una sincronización o importación quedaron dos niveles
+   a la vez (o un nivel además de la mejora en curso), se deja solo el que vale */
+function fixInv(a){
+  const inv=a.inv||{}; let out=null;
+  for(const [id,lv] of Object.entries(inv)){
+    const c=CAT[id]; if(!c) continue;
+    const single=/_(her|pet)$/.test(c.g)||+id===ID_TH||+id===ID_BH; if(!single) continue;
+    const levels=Object.entries(lv||{}).filter(([,n])=>n>0).map(([l])=>+l).sort((x,y)=>y-x);
+    const busy=(a.ups||[]).some(u=>u.id===+id);
+    const want=busy?{}:(levels.length?{[levels[0]]:1}:{});
+    if(JSON.stringify(want)!==JSON.stringify(Object.fromEntries(Object.entries(lv||{}).filter(([,n])=>n>0)))){ out=out||JSON.parse(JSON.stringify(inv)); if(Object.keys(want).length) out[id]=want; else delete out[id]; }
+  }
+  return out||inv;
+}
+function accounts(){ return Object.entries(S.docs).filter(([k,v])=>k.startsWith("acc_")&&v).map(([k,v])=>({...v,inv:fixInv(v),_id:k,cap:{...(v.cap||{}), p:hasPetHouse(v)?1:0, ...(v.capManual?{}:{bb:Math.max((v.cap||{}).bb||0, bbBuilders(v))})}})).sort((a,b)=>(b.th||0)-(a.th||0) || (b.bh||0)-(a.bh||0) || (a.order||0)-(b.order||0)); }
 function settings(){ return S.docs.settings || {}; }
 /* ===== Sincronización entre el móvil y el PC: un Gist secreto de GitHub =====
    Cada documento lleva _mt (cuándo se cambió). Al sincronizar se baja el Gist, gana el más nuevo
@@ -1050,6 +1064,7 @@ function mergeAcc(a, b){
   const cut=Date.now()-60*86400000, gone={...og, ...ng};
   out.gone=Object.fromEntries(Object.entries(gone).filter(([k,v])=>v&&v.t>cut));
   out._mt=Math.max(n._mt||0, o._mt||0);
+  out.inv=fixInv(out);
   return out;
 }
 function syncMerge(local, remote){

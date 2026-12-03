@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.26 — 03/12/2026
+- Arreglado: héroes y mascotas que salían dos veces en las mejoras disponibles (con dos niveles a la vez, o con un nivel además de la mejora en curso). Ahora cada uno sale una sola vez, con su nivel bueno.
+
 ## v1.25 — 01/12/2026
 - Ayudante "hasta que acabe": como en el juego, se queda ocupado solo hasta que empieza el siguiente ciclo de 23 h. Entonces la app te avisa ("vuelve a asignarlo") y en su recuadro sale "Vuelve a asignarlo en el juego" con el botón "Ya lo he asignado". La mejora sigue con el tiempo calculado.
 - Al importar el JSON del juego ya no se pierde a qué mejora tenías asignado el ayudante.
