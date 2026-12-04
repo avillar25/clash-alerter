@@ -645,7 +645,7 @@ const MI_KEYS = ["build","hero","fight","spell","all","hb","hh","hf","hs","bpot"
 function miName(k){ return FINISH[k]?FINISH[k][0]:(BOOSTS[k]||{}).name||k; }
 function miIcon(k){ return FINISH[k]?FINISH[k][1]:(BOOSTS[k]||{}).icon; }
 function miHave(acc,k){ return acc.mi ? (+acc.mi[k]||0) : null; }   // null = no lleva la cuenta
-function useItem(acc,k){ if(!acc.mi||!MI_KEYS.includes(k)) return acc; const n=+acc.mi[k]||0; return {...acc, mi:{...acc.mi, [k]:Math.max(0,n-1)}}; }
+function useItem(acc,k,q){ if(!acc.mi||!MI_KEYS.includes(k)) return acc; const n=+acc.mi[k]||0; return {...acc, mi:{...acc.mi, [k]:Math.max(0,n-(q||1))}}; }
 function finishOptions(up){
   const g=(CAT[up.id]||{}).g||"";
   if(g.startsWith("bb_")) return ["gems"];               // en la base del constructor no hay libros
@@ -712,7 +712,7 @@ function clockMinutes(acc){ const l=maxLvl(acc.inv||{},1000039); return l?12+2*l
 function boostedLeft(left, speed, durMs){ return left <= speed*durMs ? left/speed : left-(speed-1)*durMs; }
 /* Ayudante asignado hasta que acabe: cada día trabaja 1 h (a velocidad 1+nivel) y descansa 23 h */
 /* Tiempo de reloj que dura un impulso (para explicar "avanza 4 h en 1 h") */
-function boostWin(k, opts){ const B=BOOSTS[k]||{}; return ((opts&&opts.min)||B.min||(B.clock?20:60))*60000; }
+function boostWin(k, opts){ const B=BOOSTS[k]||{}; const q=B.speed&&!B.helper&&!B.clock?Math.max(1,+(opts&&opts.qty)||1):1; return ((opts&&opts.min)||B.min||(B.clock?20:60))*60000*q; }
 /* Fin del ciclo de ayudantes en curso: si algún ayudante se asignó dentro del ciclo actual, el ciclo acaba
    cuando acabe el suyo; si no, empieza uno nuevo ahora (23 h) */
 function helperCycleEnd(acc, now){
@@ -739,7 +739,12 @@ function helperUntilDone(left, speed){
   return {left:el, windows:n};
 }
 function applyBoost(acc, key, now, opts={}){
-  const B=BOOSTS[key]; const durMs=(opts.min||B.min||clockMinutes(acc))*60000;
+  const B=BOOSTS[key]; const qty=Math.max(1,Math.min(10,+opts.qty||1));
+  // pociones: se pueden tomar varias y el tiempo se acumula (la siguiente empieza cuando acaba la que está activa)
+  const stack=!!B.speed&&!B.helper&&!B.clock;
+  const durMs=(opts.min||B.min||clockMinutes(acc))*60000*(stack?qty:1);
+  const prevAct=stack?(acc.act||[]).find(a=>a.k===key&&a.to>now):null;
+  const base=prevAct?prevAct.to:now;
   const speed = B.helper ? 1+(opts.lvl||((acc.helpers||{})[B.helper]||{}).lvl||1) : B.speed;
   const changed=[];
   const ups=(acc.ups||[]).map(u=>{
@@ -749,7 +754,10 @@ function applyBoost(acc, key, now, opts={}){
       const r=helperUntilDone(u.end-now, speed), nl=Math.round(r.left); changed.push({u:u.u, before:u.end-now, after:nl, windows:r.windows});
       return {...u, end:now+nl, hlp:{id:B.helper, lvl:speed-1}};
     }
-    const nl=Math.round(boostedLeft(u.end-now, speed, durMs)); changed.push({u:u.u, before:u.end-now, after:nl});
+    // si ya hay una igual activa, la nueva empieza cuando acabe esa: hasta entonces la mejora va como ya estaba calculada
+    const L=u.end-now, r=base-now;
+    if(L<=r){ return u; }
+    const nl=Math.round(r+boostedLeft(L-r, speed, durMs)); changed.push({u:u.u, before:L, after:nl});
     return {...u, end:now+nl};
   });
   let helpers=acc.helpers, clock=acc.clock;
@@ -762,7 +770,7 @@ function applyBoost(acc, key, now, opts={}){
     helpers={...(helpers||{}), [B.helper]:{...old, lvl:opts.lvl||old.lvl||1, end, ...(opts.until&&c?{on:c.u}:{on:undefined})}}; }
   // los boosts generales siguen activos un rato: lo que empieces mientras tanto también se acelera
   let act=(acc.act||[]).filter(a=>a.to>now);
-  if(!B.one) act=[...act.filter(a=>a.k!==key), {k:key, ws:B.ws, speed, from:now, to:now+durMs}];
+  if(!B.one) act=[...act.filter(a=>a.k!==key), {k:key, ws:B.ws, speed, from:prevAct?prevAct.from:now, to:base+durMs}];
   return {acc:{...acc, ups, helpers, clock, act}, changed, speed, durMs};
 }
 function startUpgrade(acc, id, from, durMs, now, u, gob){
@@ -2366,11 +2374,14 @@ document.addEventListener("click",ev=>{
         ${hl?`<input type="hidden" id="b-lvl" value="${hl}"><div class="small">${B.helper===93000000?"Aprendiz":"Ayudante"} a <b>nivel ${hl}</b>: ahorra ${hl} h por hora (cámbialo en Ayudantes si no es así)</div>`:`<label for="b-lvl">Nivel del ${B.helper===93000000?"aprendiz":"ayudante"} (ahorra tantas horas como su nivel; se guarda para la próxima)<select id="b-lvl">${Array.from({length:hmax},(_,i)=>i+1).map(l=>`<option value="${l}" ${l===hmax?"selected":""}>Nivel ${l}</option>`).join("")}</select></label>`}`:""}
       ${B.clock?`<label for="b-min">Minutos de impulso que quedan (si ya lo activaste hace un rato en el juego, pon los que le quedan)<input id="b-min" type="number" min="1" max="120" value="${clockMinutes(acc)}"></label>
         <label for="b-cd">Se puede volver a usar dentro de (horas)<input id="b-cd" type="number" min="0.5" max="48" step="0.5" value="${acc.clockCdH||7}"></label>`:""}
+      ${B.speed&&!B.helper&&!B.clock?(()=>{ const pa=(acc.act||[]).find(a=>a.k===k&&a.to>now), have=MI_KEYS.includes(k)&&acc.mi?+acc.mi[k]||0:0;
+        return `<label for="b-qty">Cuántas${have?` <span class="muted small">(tienes ${have})</span>`:""}<select id="b-qty">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} · ${fmtDur(n*B.min*60000)}</option>`).join("")}</select></label>
+        ${pa?`<div class="small">Ya tienes una activa hasta ${esc(fmtWhen(pa.to))}: las nuevas se suman al final.</div>`:""}`; })():""}
       <div id="b-prev" class="list"></div>
       <div class="actions"><button class="btn primary big ${B.ws[0]==="l"||B.ws[0]==="p"?"l":(B.ws[0]==="bb"?"bb":"")}" data-act="doboost" data-k="${k}" data-acc="${esc(acc._id)}">Aplicar</button><button class="btn big" data-act="close">Cerrar</button></div>
     </div></div>`;
     const prev=()=>{
-      const opts={target:(document.getElementById("b-target")||{}).value, lvl:+((document.getElementById("b-lvl")||{}).value||0)||undefined, min:+((document.getElementById("b-min")||{}).value||0)||undefined, until:!!(document.getElementById("b-until")||{}).checked};
+      const opts={target:(document.getElementById("b-target")||{}).value, lvl:+((document.getElementById("b-lvl")||{}).value||0)||undefined, min:+((document.getElementById("b-min")||{}).value||0)||undefined, until:!!(document.getElementById("b-until")||{}).checked, qty:+((document.getElementById("b-qty")||{}).value||1)};
       const r=applyBoost(acc,k,Date.now(),opts);
       document.getElementById("b-prev").innerHTML=r.changed.length?r.changed.map(c=>{ const u=acc.ups.find(x=>x.u===c.u); return `<div class="bprev"><div class="tile sm">${img(u.id,u.to)}</div><div><b>${esc(CAT[u.id].n)}</b><div class="small muted">${fmtDur(c.before)} → <b>${fmtDur(c.after)}</b> · acaba <b>${fmtDur(c.before-c.after)} antes</b>${c.windows?"":` (avanza ${fmtDur(Math.min(c.before,c.before-c.after+boostWin(k,opts)))} en ${fmtDur(Math.min(c.after,boostWin(k,opts)))})`}${c.windows?` · ${c.windows} día${c.windows>1?"s":""} de ayuda`:""}</div></div></div>`; }).join(""):`<div class="empty">No hay mejoras en curso a las que aplicarlo.</div>`;
     };
@@ -2380,15 +2391,15 @@ document.addEventListener("click",ev=>{
   if(act==="doboost"){
     const acc=accounts().find(a=>a._id===el.dataset.acc); if(!acc) return;
     const k=el.dataset.k;
-    const opts={target:(document.getElementById("b-target")||{}).value, lvl:+((document.getElementById("b-lvl")||{}).value||0)||undefined, min:+((document.getElementById("b-min")||{}).value||0)||undefined, until:!!(document.getElementById("b-until")||{}).checked};
+    const opts={target:(document.getElementById("b-target")||{}).value, lvl:+((document.getElementById("b-lvl")||{}).value||0)||undefined, min:+((document.getElementById("b-min")||{}).value||0)||undefined, until:!!(document.getElementById("b-until")||{}).checked, qty:+((document.getElementById("b-qty")||{}).value||1)};
     const now=Date.now(); const r=applyBoost(acc,k,now,opts);
     if(k==="clock"){
       // la torre se recarga: cuenta atrás hasta poder usarla otra vez (y aviso en la app del móvil)
       const cd=Math.max(0.5,+((document.getElementById("b-cd")||{}).value||7)||7);
       r.acc.clock=now+cd*3600000; r.acc.clockCdH=cd;
     } else if(!r.changed.length){ closeModal(); return; }
-    saveAcc(useItem(r.acc,k)); closeModal();
-    toast(BOOSTS[k].name+" aplicado a "+r.changed.length+" mejora"+(r.changed.length===1?"":"s")+(k==="clock"?". Podrás volver a usarla "+fmtWhen(r.acc.clock)+".":"."));
+    saveAcc(useItem(r.acc,k,opts.qty)); closeModal();
+    toast((opts.qty>1?opts.qty+" × ":"")+BOOSTS[k].name+" aplicado a "+r.changed.length+" mejora"+(r.changed.length===1?"":"s")+(k==="clock"?". Podrás volver a usarla "+fmtWhen(r.acc.clock)+".":"."));
     return;
   }
   if(act==="eqown"){

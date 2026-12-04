@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.28 — 04/12/2026
+- Pociones (constructor, investigación, mascotas, torre del reloj, carne del constructor, sopa): puedes elegir cuántas tomar y el tiempo se acumula. Si ya tienes una activa, la nueva empieza cuando acaba esa, como en el juego. Se descuentan del inventario todas las que uses.
+
 ## v1.27 — 03/12/2026
 - Mientras se mejora el laboratorio (o la casa de mascotas, o el laboratorio astral), ese trabajador ya no sale como libre: cuenta como ocupado hasta que acabe la obra, y en el Resumen pone "Edificio en mejora".
 
