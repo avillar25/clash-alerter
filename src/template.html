@@ -306,6 +306,7 @@ details.loot summary{font-family:var(--btn-font,var(--body));font-size:15px}
 .metarow{padding:8px 10px;border:1px solid var(--line,rgba(0,0,0,.12));border-radius:10px;background:var(--raise)}
 .usep{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--ok-soft);color:var(--ok)}
 .nrow.lowuse{opacity:.6}
+.tagmeta{background:#2a9d4a22!important;color:#1f7a39!important}
 .tagoff{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:6px;background:#e8572a22;color:#c2410c;vertical-align:middle}
 .sleept{color:var(--muted)}
 .banner.okb{background:var(--ok-soft);color:var(--ok)}
@@ -926,6 +927,13 @@ function simulatePlan(acc, vil, now, sl){
 const PRIO_ID = {1000007:0, 1000071:0, 1000070:0, 1000014:0, 1000000:0, 1000068:0, 1000105:1, 1000039:1, 1000046:0, 1000001:9, 1000034:9};
 const PRIO_G = {h_her:0.5, bb_her:0.5, h_arm:1, bb_arm:1, h_def:2, bb_def:2, h_grd:2, h_trp:3, bb_trp:3, h_wrk:3, bb_wrk:3, h_res:4, bb_res:4,
   h_trp2:0, h_spl:0, h_sie:1, h_pet:0, bb_trp2:0};
+/* Tropas y hechizos de los ejércitos meta de cada ayuntamiento (ver panel Meta): suben en las recomendaciones */
+const META_UNITS={
+  15:[4000008,4000059,26000002,26000005,26000001,26000000,4000012,4000007,4000005,26000035],
+  11:[4000008,4000059,26000000,26000002,26000001,26000005],
+  all:[4000008,4000059,4000132,26000000,26000002]
+};
+function isMeta(acc, id){ return (META_UNITS[acc.th]||META_UNITS.all).includes(+id); }
 function suggestPlan(acc, vil, now){
   const keep={catNew:S.catNew, catQ:S.catQ, catAll:S.catAll}; S.catNew=false; S.catQ=""; S.catAll=false;
   let items; try{ items=catalogItems(acc,vil); } finally { Object.assign(S,keep); }
@@ -935,7 +943,7 @@ function suggestPlan(acc, vil, now){
     const c=CAT[x.id]; if(!c||x.lock||c.g.endsWith("_wal")) continue;
     const key=x.id+":"+x.from; if(seen.has(key)||inPlan.has(key)) continue; seen.add(key);
     const m=maxAt(x.id,lim)||1, behind=x.isNew?1:(m-x.from)/m;
-    const prio=(x.id in PRIO_ID)?PRIO_ID[x.id]:(x.isNew&&!c.g.endsWith("_res")?1.5:(PRIO_G[c.g]??3));
+    const prio=isMeta(acc,x.id)?-0.5:(x.id in PRIO_ID)?PRIO_ID[x.id]:(x.isNew&&!c.g.endsWith("_res")?1.5:(PRIO_G[c.g]??3));
     (byW[c.w]=byW[c.w]||[]).push({id:x.id, from:x.from, prio, behind, d:effDur(acc,x.id,x.from)});
   }
   const per={b:2, l:3, p:2, bb:2, bl:3}, out=[];
@@ -1405,6 +1413,7 @@ function wnPanel(){
   const on=want&&perm==="granted";
   return `<details class="panel" ${want&&!on?"open":""}>
     <summary>Avisos en este ordenador</summary>
+    ${S.wnAsk&&!on?`<div class="banner warnb small">Esperando tu permiso. Si no ves la ventana del navegador, pulsa el icono de la <b>campana tachada</b> o del <b>candado</b> a la izquierda de la dirección → Notificaciones → <b>Permitir</b>.</div>`:""}
     <div class="banner ${on?"okb":""}">${on?"Avisos activados en este navegador.":perm==="denied"?"El navegador tiene bloqueados los avisos de esta web. Actívalos en el candado de la barra de direcciones → Notificaciones → Permitir.":"Los avisos están desactivados en este ordenador."}</div>
     <div class="small muted">Te avisa de lo mismo que el móvil (mejoras terminadas, trabajadores libres, eventos), pero solo mientras tengas esta web abierta, aunque sea en otra pestaña o minimizada. Se activa por separado en cada ordenador.</div>
     <div class="actions">${on?`<button class="btn" data-act="wntest">Probar aviso</button><button class="btn" data-act="wnoff">Desactivar</button>`:perm==="denied"?"":`<button class="btn primary" data-act="wnon">Activar avisos</button>`}</div>
@@ -1929,7 +1938,8 @@ function freeSuggestions(acc, vil, w, now){
     const c=CAT[x.id], d=effDur(acc,x.id,x.from), end=now+d;
     const off=!!OFF_G[c.g], awake=!isAsleep(end, sl), plan=inPlan(x);
     const m=maxAt(x.id,hallLevel(acc,vil))||1, behind=x.isNew?1:(m-x.from)/m;
-    return {...x, d, end, off, awake, plan, behind, score:(awake?0:4)+(plan?0:1)+(off?0:2)};
+    const meta=isMeta(acc,x.id);
+    return {...x, d, end, off, awake, plan, meta, behind, score:(awake?0:4)+(plan?0:1)+(off?0:2)+(meta?-0.5:0)};
   }).filter(x=>{ const k=x.id+":"+x.from; if(seen.has(k)||!(x.d>=0)) return false; seen.add(k); return true; })
     .sort((a,b)=>a.score-b.score || b.behind-a.behind || b.d-a.d);
 }
@@ -1941,13 +1951,13 @@ function freeHtml(acc, vil, now){
     if(!pick.length) return "";
     return `<div><div class="acc-label" style="margin-bottom:4px">${esc(WORKER[w])} · ${free.free} libre${free.free>1?"s":""}</div><div class="list">${pick.map(x=>`<div class="nrow">
       <div class="tile sm">${img(x.id,Math.max(1,x.from))}</div>
-      <div><div class="nm">${esc(CAT[x.id].n)} <span class="lvl">${esc(x.from?stepTxt(x.id,x.from):"Nuevo")}</span>${x.off?` <span class="tagoff">Ataque</span>`:""}</div>
+      <div><div class="nm">${esc(CAT[x.id].n)} <span class="lvl">${esc(x.from?stepTxt(x.id,x.from):"Nuevo")}</span>${x.meta?` <span class="tagoff tagmeta">Meta</span>`:x.off?` <span class="tagoff">Ataque</span>`:""}</div>
       <div class="sub">${fmtDur(x.d)} · acaba ${esc(fmtWhen(x.end))} · ${x.awake?`<b class="okt">estarás despierto</b>`:`<span class="sleept">estarás durmiendo</span>`}${x.plan?" · en tu plan":""}</div></div>
       <button class="btn" data-act="start" data-acc="${esc(acc._id)}" data-id="${x.id}" data-from="${x.from}">Empezar</button></div>`).join("")}</div></div>`;
   }).join("");
   if(!blocks) return "";
   return `<div class="panel night-sug"><div class="panel-head"><h2>Qué empezar ahora</h2>${sl.from!==sl.to?`<span class="muted small">Duermes de ${esc(hhmm(sl.from))} a ${esc(hhmm(sl.to))}</span>`:""}</div>
-    <div class="small muted">Primero lo que acaba cuando estés despierto y, de eso, lo que mejora tu ataque.</div>${blocks}</div>`;
+    <div class="small muted">Primero lo que acaba cuando estés despierto y, de eso, lo que mejora tu ataque, empezando por las tropas y hechizos de los ejércitos meta.</div>${blocks}</div>`;
 }
 function magicHtml(acc, vil, now){
   if(vil!=="h") return "";
@@ -2322,6 +2332,18 @@ document.addEventListener("click",ev=>{
     return;
   }
   if(act==="thememode"){ try{ localStorage.setItem("theme-mode", el.dataset.v); }catch(e){} render(); return; }
+  if(act==="wnon"){
+    if(typeof Notification==="undefined"){ toast("Este navegador no permite avisos."); return; }
+    const done=p=>{ S.wnAsk=false; try{ localStorage.setItem(WN.key, p==="granted"?"1":"0"); }catch(e){}
+      if(p==="granted"){ WN.pend=[]; wnTick(); toast("Avisos activados en este ordenador."); } else if(p==="denied") toast("El navegador ha bloqueado los avisos de esta web.");
+      render(); };
+    if(Notification.permission==="granted"){ done("granted"); return; }
+    S.wnAsk=true; render();
+    try{ const r=Notification.requestPermission(done); if(r&&r.then) r.then(done); }catch(e){ done(Notification.permission); }
+    return;
+  }
+  if(act==="wnoff"){ try{ localStorage.setItem(WN.key,"0"); }catch(e){} WN.pend=[]; render(); toast("Avisos desactivados en este ordenador."); return; }
+  if(act==="wntest"){ toast("Te llegará un aviso de prueba en 5 segundos"); setTimeout(()=>wnShow("⚒️ Prueba de Clash Alerter","Si ves esto, los avisos funcionan en este ordenador.","test"),5000); return; }
   if(act==="gobswap"){ gobSwap(el.dataset.acc, el.dataset.u); return; }
   if(act==="start"){
     // Se empieza al momento con el tiempo del juego; si hace falta, se cambia luego con "Ajustar tiempo"
