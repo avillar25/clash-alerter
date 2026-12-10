@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.31 — 10/12/2026
+- Panel "Meta" en cada cuenta: los ejércitos más usados en tu ayuntamiento con su % de 3 estrellas (TrophyCoach), y el equipamiento más usado de cada uno de tus héroes, con el nivel que tienes. Botón "Ver datos de hoy" para abrir los datos actualizados.
+
 ## v1.30 — 10/12/2026
 - Lo mismo que con la casa de mascotas para el resto de edificios que desbloquean algo: cuartel, cuartel oscuro, caldero de hechizos, caldero de hechizos oscuros, taller y cuartel del constructor. Al subirlos, la tropa, hechizo o máquina nueva aparece a nivel 1 en las mejoras.
 
