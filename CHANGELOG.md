@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.35 — 10/12/2026
+- Colores de las cuentas intercambiados: la primera (Principal) en azul y la segunda (Secundaria) en rojo.
+
 ## v1.34 — 10/12/2026
 - Quitado "Nombres de las aldeas" (v1.33): para cambiar el nombre de una cuenta ya está "Nombre de la cuenta" en sus ajustes.
 

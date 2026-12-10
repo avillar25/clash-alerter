@@ -1481,7 +1481,7 @@ function toastAction(msg,label,fn){
   document.body.appendChild(t); setTimeout(()=>t.remove(),6000);
 }
 /* Color fijo por cuenta (según el orden en que se añadió) para distinguirlas en el Resumen */
-const ACC_COLORS=["#d9452f","#2f74d9","#2e9a4c","#8f45cf","#d1468a","#178f8f","#d9821a"];
+const ACC_COLORS=["#2f74d9","#d9452f","#2e9a4c","#8f45cf","#d1468a","#178f8f","#d9821a"];
 function accColor(a){ const ids=Object.entries(S.docs).filter(([k,v])=>k.startsWith("acc_")&&v).sort((x,y)=>(x[1].order||0)-(y[1].order||0)).map(([k])=>k); const i=ids.indexOf(a._id); return ACC_COLORS[(i<0?0:i)%ACC_COLORS.length]; }
 function accChip(a){ return `<span class="accchip" style="--ac:${accColor(a)}">${img("big_"+ID_TH,a.th||1)}${esc(a.name)}<i>TH${a.th||"?"}</i></span>`; }
 function curAcc(){ return accounts().find(a=>a._id===S.view) || null; }
