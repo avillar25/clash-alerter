@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.30 — 10/12/2026
+- Lo mismo que con la casa de mascotas para el resto de edificios que desbloquean algo: cuartel, cuartel oscuro, caldero de hechizos, caldero de hechizos oscuros, taller y cuartel del constructor. Al subirlos, la tropa, hechizo o máquina nueva aparece a nivel 1 en las mejoras.
+
 ## v1.29 — 10/12/2026
 - Al subir la casa de mascotas aparece la mascota que desbloquea (por ejemplo, nivel 8 → Fénix) a nivel 1, lista para mejorar. También si ya tenías la casa a ese nivel y faltaba la mascota.
 

@@ -569,17 +569,29 @@ function lockInfo(acc, vil, id, from){
 /* Al subir el Consejo heroico aparece el héroe nuevo a nivel 1, como en el juego */
 /* Nivel de la casa de mascotas que desbloquea cada mascota */
 const ID_PETHOUSE=1000068;
-const PET_UNLOCK={73000000:1, 73000002:2, 73000001:3, 73000003:4, 73000009:5, 73000008:6, 73000007:7, 73000004:8, 73000010:9, 73000011:10, 73000016:11, 73000017:12};
+/* Qué desbloquea cada nivel de cada edificio (nivel → tropa, hechizo, máquina o mascota) */
+const UNLOCKS={
+  1000068:{1:73000000,2:73000002,3:73000001,4:73000003,5:73000009,6:73000008,7:73000007,8:73000004,9:73000010,10:73000011,11:73000016,12:73000017},   // casa de mascotas
+  1000006:{1:4000000,2:4000001,3:4000003,4:4000002,5:4000004,6:4000005,7:4000006,8:4000007,9:4000008,10:4000009,11:4000023,12:4000024,13:4000059,14:4000053,15:4000065,16:4000095,17:4000110,18:4000132},   // cuartel
+  1000026:{1:4000010,2:4000011,3:4000012,4:4000013,5:4000015,6:4000017,7:4000022,8:4000058,9:4000082,10:4000097,11:4000123,12:4000150},   // cuartel oscuro
+  1000020:{1:26000000,2:26000001,3:26000002,4:26000005,5:26000016,6:26000035,7:26000053,8:26000098},   // caldero de hechizos
+  1000029:{1:26000009,2:26000010,3:26000011,4:26000017,5:26000028,6:26000070},   // caldero de hechizos oscuros
+  1000059:{1:4000051,2:4000052,3:4000062,4:4000075,5:4000087,6:4000091,7:4000092,8:4000135},   // taller
+  1000040:{1:4000031,2:4000032,3:4000034,4:4000033,5:4000035,6:4000041,7:4000037,8:4000042,9:4000038,10:4000036,11:4000070,12:4000106}    // cuartel del constructor
+};
 function unlockHeroes(acc){
   const inv=acc.inv||{}, L=maxLvl(inv, ID_HEROHALL); let ch=false;
   // constructores de la base nocturna: Maestro + O.T.T.O. + B.O.T.O.
   if(!acc.capManual && acc.cap){ const want=1+(inv[ID_OTTO]?1:0)+(inv[ID_BOTO]?1:0); if((acc.cap.bb||0)<want){ acc.cap={...acc.cap, bb:want}; ch=true; } }
-  // Mascotas: cada nivel de la casa de mascotas desbloquea una; aparece a nivel 1 lista para mejorar
-  const PH=maxLvl(inv, ID_PETHOUSE);
-  for(const [id,need] of Object.entries(PET_UNLOCK)){
-    if(!PH||need>PH||inv[id]||!CAT[id]) continue;
-    if((acc.ups||[]).some(u=>u.id===+id)) continue;
-    addInv(inv,id,1,1); ch=true;
+  // Edificios que desbloquean algo al subir (casa de mascotas, cuarteles, calderos, taller...):
+  // lo desbloqueado aparece a nivel 1, listo para mejorar
+  for(const [bid,map] of Object.entries(UNLOCKS)){
+    const BL=maxLvl(inv, +bid); if(!BL) continue;
+    for(const [lvl,id] of Object.entries(map)){
+      if(+lvl>BL||inv[id]||!CAT[id]) continue;
+      if((acc.ups||[]).some(u=>u.id===+id)) continue;
+      addInv(inv,id,1,1); ch=true;
+    }
   }
   if(!L){ if(ch) acc.inv=inv; return ch; }
   for(const [id,c] of Object.entries(CAT)){
@@ -1446,7 +1458,7 @@ function updateBanner(){
 function checkDone(){
   const now=Date.now();
   for(const acc of accounts()){ const n=applyDone(acc,now);
-    if(!n){ const c={...acc, inv:JSON.parse(JSON.stringify(acc.inv||{}))}; const k0=Object.keys(c.inv).length; if(unlockHeroes(c)){ saveAcc(c); if(Object.keys(c.inv).length>k0) toast(acc.name+": nuevo héroe o mascota desbloqueado"); } continue; }
+    if(!n){ const c={...acc, inv:JSON.parse(JSON.stringify(acc.inv||{}))}; const k0=Object.keys(c.inv).length; if(unlockHeroes(c)){ saveAcc(c); if(Object.keys(c.inv).length>k0) toast(acc.name+": algo nuevo desbloqueado, ya lo tienes en las mejoras"); } continue; }
     if(n){ const names=n._justDone.map(d=>CAT[d.id]?.n).filter(Boolean); saveAcc(n); toast(acc.name+": "+names.join(", ")+(names.length>1?" terminadas":" terminada")); } }
 }
 
