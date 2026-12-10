@@ -2010,8 +2010,8 @@ function renderAcc(acc, now){
       ${acc.imp?`<div class="tag">Última importación: ${esc(fmtWhen(acc.imp))}</div>`:""}</div>
     </div>
     <div class="seg" role="group" aria-label="Aldea">
-      <button aria-pressed="${vil==="h"}" data-act="vil" data-v="h">${img("big_"+ID_TH, acc.th||1)}Aldea principal</button>
-      <button class="bb" aria-pressed="${vil==="bb"}" data-act="vil" data-v="bb">${img("big_"+ID_BH, acc.bh||1)}Base del constructor</button>
+      <button aria-pressed="${vil==="h"}" data-act="vil" data-v="h">${img("big_"+ID_TH, acc.th||1)}${esc(VIL.h.name)}</button>
+      <button class="bb" aria-pressed="${vil==="bb"}" data-act="vil" data-v="bb">${img("big_"+ID_BH, acc.bh||1)}${esc(VIL.bb.name)}</button>
     </div>
     ${boostHtml(acc,vil)}
     ${workersHtml(acc,vil,now)}
@@ -2112,6 +2112,7 @@ function renderSettings(){
   return `${accs.length?`<div class="acc-label" style="margin:4px 0 6px">Cuentas · importar JSON del juego</div>${accs.map(a=>accSettings(a)).join("")}`:""}
   <div class="acc-label" style="margin:14px 0 6px">General</div>
   ${themePanel()}
+  ${vilNamesPanel()}
   ${settingsPanel()}`;
 }
 function accSettings(acc){
@@ -2201,7 +2202,19 @@ function onboarding(){
   </div>
   ${accounts().length?"":settingsPanel()}`;
 }
+/* Nombres de las aldeas a tu gusto (se guardan con los ajustes y se sincronizan) */
+const VIL_DEF={h:{name:VIL.h.name, short:VIL.h.short}, bb:{name:VIL.bb.name, short:VIL.bb.short}};
+function applyVilNames(){ const n=(settings().vilNames)||{}; for(const v of ["h","bb"]){ const t=String(n[v]||"").trim(); VIL[v].name=t||VIL_DEF[v].name; VIL[v].short=t||VIL_DEF[v].short; } }
+function vilNamesPanel(){
+  const n=(settings().vilNames)||{};
+  return `<details class="panel"><summary>Nombres de las aldeas</summary>
+    <div class="row"><label for="vn-h">Aldea principal<input id="vn-h" maxlength="30" placeholder="${esc(VIL_DEF.h.name)}" value="${esc(n.h||"")}"></label>
+    <label for="vn-bb">Base del constructor<input id="vn-bb" maxlength="30" placeholder="${esc(VIL_DEF.bb.name)}" value="${esc(n.bb||"")}"></label></div>
+    <div class="small muted">Déjalo vacío para usar el nombre de siempre. Para cambiar el nombre de una cuenta (Principal, Secundaria…), está arriba, en "Ajustes de … e importar JSON".</div>
+    <div class="actions"><button class="btn" data-act="savevn">Guardar nombres</button></div></details>`;
+}
 function render(){
+  applyVilNames();
   const app=document.getElementById("app");
   const theme=(S.view!=="all"&&S.view!=="new"&&S.view!=="settings"&&S.vil==="bb")?"night":"wood";
   const cls=theme+(theme==="wood"&&darkOn()?" dark":"");
@@ -2332,6 +2345,8 @@ document.addEventListener("click",ev=>{
     return;
   }
   if(act==="thememode"){ try{ localStorage.setItem("theme-mode", el.dataset.v); }catch(e){} render(); return; }
+  if(act==="savevn"){ const g=id=>String((document.getElementById(id)||{}).value||"").trim().slice(0,30);
+    save("settings", {...settings(), vilNames:{h:g("vn-h"), bb:g("vn-bb")}}); render(); toast("Nombres de las aldeas guardados."); return; }
   if(act==="wnon"){
     if(typeof Notification==="undefined"){ toast("Este navegador no permite avisos."); return; }
     const done=p=>{ S.wnAsk=false; try{ localStorage.setItem(WN.key, p==="granted"?"1":"0"); }catch(e){}

@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.33 — 10/12/2026
+- Ajustes → Nombres de las aldeas: puedes cambiar "Aldea principal" y "Base del constructor" por los nombres que quieras. Se usan en toda la app y se sincronizan.
+
 ## v1.32 — 10/12/2026
 - Recomendaciones según el meta: en "Qué empezar ahora" y en "Rellenar con lo recomendado" del plan, las tropas y hechizos de los ejércitos más usados en tu ayuntamiento (dragones, dragones eléctricos, furia, hielo, curación, rayo...) van primero, con la etiqueta "META".
 - Arreglado: el botón "Activar avisos" de la web no hacía nada (se había perdido en la v1.12). Si el navegador no enseña la ventana de permiso, la app te dice dónde activarlo.
