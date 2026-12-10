@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.29 — 10/12/2026
+- Al subir la casa de mascotas aparece la mascota que desbloquea (por ejemplo, nivel 8 → Fénix) a nivel 1, lista para mejorar. También si ya tenías la casa a ese nivel y faltaba la mascota.
+
 ## v1.28 — 04/12/2026
 - Pociones (constructor, investigación, mascotas, torre del reloj, carne del constructor, sopa): puedes elegir cuántas tomar y el tiempo se acumula. Si ya tienes una activa, la nueva empieza cuando acaba esa, como en el juego. Se descuentan del inventario todas las que uses.
 

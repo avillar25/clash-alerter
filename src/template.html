@@ -567,11 +567,21 @@ function lockInfo(acc, vil, id, from){
   return "";
 }
 /* Al subir el Consejo heroico aparece el héroe nuevo a nivel 1, como en el juego */
+/* Nivel de la casa de mascotas que desbloquea cada mascota */
+const ID_PETHOUSE=1000068;
+const PET_UNLOCK={73000000:1, 73000002:2, 73000001:3, 73000003:4, 73000009:5, 73000008:6, 73000007:7, 73000004:8, 73000010:9, 73000011:10, 73000016:11, 73000017:12};
 function unlockHeroes(acc){
   const inv=acc.inv||{}, L=maxLvl(inv, ID_HEROHALL); let ch=false;
   // constructores de la base nocturna: Maestro + O.T.T.O. + B.O.T.O.
   if(!acc.capManual && acc.cap){ const want=1+(inv[ID_OTTO]?1:0)+(inv[ID_BOTO]?1:0); if((acc.cap.bb||0)<want){ acc.cap={...acc.cap, bb:want}; ch=true; } }
-  if(!L) return false;
+  // Mascotas: cada nivel de la casa de mascotas desbloquea una; aparece a nivel 1 lista para mejorar
+  const PH=maxLvl(inv, ID_PETHOUSE);
+  for(const [id,need] of Object.entries(PET_UNLOCK)){
+    if(!PH||need>PH||inv[id]||!CAT[id]) continue;
+    if((acc.ups||[]).some(u=>u.id===+id)) continue;
+    addInv(inv,id,1,1); ch=true;
+  }
+  if(!L){ if(ch) acc.inv=inv; return ch; }
   for(const [id,c] of Object.entries(CAT)){
     if(!c.hu||c.hu>L||inv[id]) continue;
     if((acc.ups||[]).some(u=>u.id===+id)) continue;
@@ -1436,7 +1446,7 @@ function updateBanner(){
 function checkDone(){
   const now=Date.now();
   for(const acc of accounts()){ const n=applyDone(acc,now);
-    if(!n){ const c={...acc, inv:JSON.parse(JSON.stringify(acc.inv||{}))}; const k0=Object.keys(c.inv).length; if(unlockHeroes(c)){ saveAcc(c); if(Object.keys(c.inv).length>k0) toast(acc.name+": héroe nuevo desbloqueado"); } continue; }
+    if(!n){ const c={...acc, inv:JSON.parse(JSON.stringify(acc.inv||{}))}; const k0=Object.keys(c.inv).length; if(unlockHeroes(c)){ saveAcc(c); if(Object.keys(c.inv).length>k0) toast(acc.name+": nuevo héroe o mascota desbloqueado"); } continue; }
     if(n){ const names=n._justDone.map(d=>CAT[d.id]?.n).filter(Boolean); saveAcc(n); toast(acc.name+": "+names.join(", ")+(names.length>1?" terminadas":" terminada")); } }
 }
 
