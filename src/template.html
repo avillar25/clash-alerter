@@ -1383,8 +1383,12 @@ async function syncNotifications(){
 const WN={pend:[], key:"web-notif", firedKey:"web-notif-fired"};
 function wnSupported(){ return !NATIVE && typeof Notification!=="undefined"; }
 function wnOn(){ try{ return wnSupported() && localStorage.getItem(WN.key)==="1" && Notification.permission==="granted"; }catch(e){ return false; } }
-function wnShow(title, body, tag, go){
-  try{ const n=new Notification(title, {body, tag, icon:(document.querySelector('link[rel="apple-touch-icon"]')||{}).href}); n.onclick=()=>{ window.focus(); n.close(); goTo(go); }; }catch(e){}
+function wnShow(title, body, tag, go, cb){
+  const mk=withIcon=>{ const o={body, tag:String(tag||"")+"-"+Date.now()}; if(withIcon){ const ic=(document.querySelector('link[rel="apple-touch-icon"]')||{}).href; if(ic) o.icon=ic; } return new Notification(title, o); };
+  let n=null;
+  try{ n=mk(true); }catch(e){ try{ n=mk(false); }catch(e2){ if(cb) cb("error", String(e2&&e2.message||e2)); return; } }
+  n.onclick=()=>{ window.focus(); n.close(); goTo(go); };
+  if(cb){ n.onshow=()=>cb("shown"); n.onerror=()=>cb("error","el navegador no pudo mostrarlo"); }
 }
 /* Al tocar un aviso: abre la cuenta y la aldea de la que habla */
 function goTo(x){
@@ -1404,7 +1408,9 @@ function wnTick(){
   for(const k in fired) if(fired[k]<now-2*86400000) delete fired[k];
   try{ localStorage.setItem(WN.firedKey, JSON.stringify(fired)); }catch(e){}
   // lo que viene: se calcula antes de que acabe, porque al acabar la mejora deja de estar en curso
-  WN.pend=plannedNotifications(now).filter(x=>x.at>now-60000).concat(WN.pend.filter(x=>x.at>now-15*60000));
+  // lo que viene sale siempre del plan actual (si una poción adelantó una mejora, el aviso viejo desaparece);
+  // de la lista anterior solo se guardan los que ya tocaban y aún no han salido
+  WN.pend=plannedNotifications(now).filter(x=>x.at>now-60000).concat(WN.pend.filter(x=>x.at<=now && x.at>now-15*60000));
   const seen=new Set(); WN.pend=WN.pend.filter(x=>{ const k=x.id+":"+x.at; if(seen.has(k)) return false; seen.add(k); return true; });
 }
 function wnPanel(){
@@ -1413,6 +1419,7 @@ function wnPanel(){
   const on=want&&perm==="granted";
   return `<details class="panel" ${want&&!on?"open":""}>
     <summary>Avisos en este ordenador</summary>
+    ${S.wnDiag&&on?`<div class="banner warnb small">${esc(S.wnDiag)}</div>`:""}
     ${S.wnAsk&&!on?`<div class="banner warnb small">Esperando tu permiso. Si no ves la ventana del navegador, pulsa el icono de la <b>campana tachada</b> o del <b>candado</b> a la izquierda de la dirección → Notificaciones → <b>Permitir</b>.</div>`:""}
     <div class="banner ${on?"okb":""}">${on?"Avisos activados en este navegador.":perm==="denied"?"El navegador tiene bloqueados los avisos de esta web. Actívalos en el candado de la barra de direcciones → Notificaciones → Permitir.":"Los avisos están desactivados en este ordenador."}</div>
     <div class="small muted">Te avisa de lo mismo que el móvil (mejoras terminadas, trabajadores libres, eventos), pero solo mientras tengas esta web abierta, aunque sea en otra pestaña o minimizada. Se activa por separado en cada ordenador.</div>
@@ -2343,7 +2350,18 @@ document.addEventListener("click",ev=>{
     return;
   }
   if(act==="wnoff"){ try{ localStorage.setItem(WN.key,"0"); }catch(e){} WN.pend=[]; render(); toast("Avisos desactivados en este ordenador."); return; }
-  if(act==="wntest"){ toast("Te llegará un aviso de prueba en 5 segundos"); setTimeout(()=>wnShow("⚒️ Prueba de Clash Alerter","Si ves esto, los avisos funcionan en este ordenador.","test"),5000); return; }
+  if(act==="wntest"){
+    if(typeof Notification==="undefined"){ toast("Este navegador no permite avisos."); return; }
+    if(Notification.permission!=="granted"){ toast("El navegador no tiene permiso para avisar ("+Notification.permission+"). Pulsa el candado de la barra de direcciones → Notificaciones → Permitir."); return; }
+    let ok=false;
+    wnShow("⚒️ Prueba de Clash Alerter","Si ves esto, los avisos funcionan en este ordenador.","test",null,(st,err)=>{
+      if(st==="shown"){ ok=true; S.wnDiag="El navegador ha enviado el aviso. Si no lo has visto, lo está ocultando Windows: Configuración → Sistema → Notificaciones → activa las de tu navegador (Chrome/Edge) y desactiva «No molestar». Mira también el centro de notificaciones (Win + N)."; }
+      else S.wnDiag="No se pudo mostrar el aviso: "+(err||"error desconocido")+".";
+      render();
+    });
+    setTimeout(()=>{ if(!ok&&!S.wnDiag){ S.wnDiag="El navegador no ha confirmado que mostrara el aviso. Revisa que las notificaciones de tu navegador estén activadas en Windows (Configuración → Sistema → Notificaciones) y que no tengas «No molestar» activo."; render(); } }, 4000);
+    toast("Aviso de prueba enviado"); return;
+  }
   if(act==="gobswap"){ gobSwap(el.dataset.acc, el.dataset.u); return; }
   if(act==="start"){
     // Se empieza al momento con el tiempo del juego; si hace falta, se cambia luego con "Ajustar tiempo"

@@ -176,6 +176,7 @@ public class BgSync extends Worker {
     static void schedule(Context ctx, int id, long at, String title, String body, String accId, String v, String uid) {
         Intent i = new Intent(ctx, BgNotify.class);
         i.putExtra("id", id); i.putExtra("title", title); i.putExtra("body", body); i.putExtra("set", System.currentTimeMillis());
+        i.putExtra("acc", accId); i.putExtra("u", uid); i.putExtra("at", at); i.putExtra("kind", title.startsWith("💤") ? "idle" : "end");
         i.putExtra("url", WidgetData.SCHEME + "://cuenta/" + Uri.encode(accId) + "?vil=" + v);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, id, i, fl);
@@ -245,6 +246,20 @@ public class BgSync extends Worker {
             // si después abriste la app, ella ya reprogramó sus avisos con los datos buenos: este sobra
             long notifAt = parseLong(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("notif-at", "0"));
             if (notifAt > in.getLongExtra("set", 0)) return;
+            // si la mejora ya no acaba a esta hora (una poción la adelantó, se canceló o ya se terminó), el aviso sobra
+            try {
+                JSONObject local = new JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("coc-avisos", "{}"));
+                JSONObject a = local.optJSONObject(in.getStringExtra("acc"));
+                String uid = in.getStringExtra("u");
+                // solo si los datos del móvil son posteriores a cuando se programó este aviso
+                if (a != null && uid != null && a.optLong("_mt", 0) >= in.getLongExtra("set", 0)) {
+                    JSONArray us = a.optJSONArray("ups"); boolean found = false; long end = 0;
+                    for (int k = 0; us != null && k < us.length(); k++) { JSONObject x = us.optJSONObject(k); if (x != null && uid.equals(x.optString("u"))) { found = true; end = x.optLong("end"); } }
+                    boolean isEnd = in.getStringExtra("kind") == null || "end".equals(in.getStringExtra("kind"));
+                    if (!found && isEnd) return;
+                    if (found && isEnd && Math.abs(end - in.getLongExtra("at", end)) > 60000) return;
+                }
+            } catch (Exception ignored) {}
             Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(in.getStringExtra("url")), ctx, MainActivity.class);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int id = in.getIntExtra("id", 1);

@@ -2,6 +2,10 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.36 — 24/12/2026
+- Arreglado: después de usar una poción podía llegar un aviso a la hora antigua de la mejora (ya terminada). Ahora el aviso viejo se descarta, tanto en los avisos del PC como en los que programa el móvil en segundo plano.
+- Web: la prueba de avisos ahora dice qué ha pasado (enviado, error o sin permiso) y no se queda "escondida" si ya habías probado antes.
+
 ## v1.35 — 10/12/2026
 - Colores de las cuentas intercambiados: la primera (Principal) en azul y la segunda (Secundaria) en rojo.
 
