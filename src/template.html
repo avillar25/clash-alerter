@@ -422,7 +422,8 @@ body.wood,body.night{background:var(--bg)}
 <script>
 "use strict";
 const CAT = __CATALOG__;
-const EQ = __EQ__;     // equipamiento de héroes: niveles, herrería necesaria y mineral
+const EQ = __EQ__;
+const ID_AXE="90000062";   // Hacha de ventisca (primer equipamiento legendario, diciembre de 2026)     // equipamiento de héroes: niveles, herrería necesaria y mineral
 const MAXC = __MAXC__; // cuántos de cada edificio permite cada nivel de ayuntamiento / taller
 const APP_URL = "https://claude.ai/artifact/2SfHqMk3qSeRm9DkUgqZoz";
 const GROUPS = [
@@ -634,6 +635,10 @@ function parseExport(j){
   }
   const eq={};
   for(const e of (j.equipment||[])) if(e&&EQ[e.data]&&typeof e.lvl==="number") eq[e.data]=e.lvl;
+  // Equipamiento nuevo que aún no conozco por su número (p. ej. el Hacha de ventisca, legendario del rey):
+  // si llega un número más alto que todos los conocidos, se toma como ella
+  const maxKnown=Math.max(...Object.keys(EQ).filter(k=>!EQ[k].leg).map(Number));
+  for(const e of (j.equipment||[])) if(e&&!EQ[e.data]&&+e.data>maxKnown&&typeof e.lvl==="number"&&eq[ID_AXE]===undefined) eq[ID_AXE]=e.lvl;
   const helpers={};
   for(const h of (j.helpers||[])) if(h&&HELPERS[h.data]) helpers[h.data]={lvl:h.lvl||1, end:ts+(h.helper_cooldown||0)*1000};
   const clock = j.boosts && j.boosts.clocktower_cooldown ? ts+j.boosts.clocktower_cooldown*1000 : 0;
@@ -1860,7 +1865,7 @@ function equipmentHtml(acc){
     <div><div class="acc-label" style="margin-bottom:4px">Mineral que te falta para subirlo todo</div><div class="costs">${oreRow(tot)||`<span class="okt small">Todo al máximo</span>`}</div></div>
     ${Object.entries(byHero).sort((a,b)=>heroOrder(a[0])-heroOrder(b[0])).map(([h,list])=>`<div class="group"><h3>${esc(h)}</h3><div class="items">${list.sort((a,b)=>(a.locked?1:0)-(b.locked?1:0)||EQ[b.id].e-EQ[a.id].e||b.l-a.l).map(x=>x.locked?`<div class="eqi locked ${EQ[x.id].e?"epic":""}">
       <div class="tile sm">${img("eq_"+x.id,0)}</div>
-      <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">Bloqueado</span></div><div class="sub">${EQ[x.id].e?"Épico: se consigue en eventos o en la tienda":(EQ[x.id].bs[0]>bs?`Se desbloquea con la herrería a nivel ${EQ[x.id].bs[0]}`:"Desbloquéalo en la herrería")}</div></div><button class="btn icon eqown" data-act="eqown" data-v="1" data-acc="${esc(acc._id)}" data-id="${x.id}">Lo tengo</button>
+      <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">Bloqueado</span></div><div class="sub">${EQ[x.id].leg?"Legendario: se consigue en eventos de forja (el primero fue del 9 al 23 de diciembre de 2026)":EQ[x.id].e?"Épico: se consigue en eventos o en la tienda":(EQ[x.id].bs[0]>bs?`Se desbloquea con la herrería a nivel ${EQ[x.id].bs[0]}`:"Desbloquéalo en la herrería")}</div></div><button class="btn icon eqown" data-act="eqown" data-v="1" data-acc="${esc(acc._id)}" data-id="${x.id}">Lo tengo</button>
     </div>`:`<div class="eqi ${EQ[x.id].e?"epic":""}">
       <div class="tile sm">${img("eq_"+x.id,0)}</div>
       <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">${x.l}/${x.m}</span></div><div class="sub">${x.next?`Siguiente: ${oreRow(x.next)}`:"Al máximo"}</div></div>
