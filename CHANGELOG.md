@@ -2,8 +2,12 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.38 — 29/12/2026
+- El hacha del rey ahora se llama Hacha invernal (su nombre en el juego) y se ve como legendaria: marco dorado y etiqueta «Legendaria».
+- Arreglado el nivel máximo del hacha: hasta el 27 solo depende de la herrería (no del ayuntamiento); el 28-30 pide ayuntamiento 16 y el 31-33 el 18. Ya no sale un máximo menor que el nivel que tienes.
+
 ## v1.37 — 28/12/2026
-- Nuevo equipamiento: Hacha de ventisca, el primer legendario (del Rey bárbaro), con sus 33 niveles y su mineral. Al importar el JSON del juego se reconoce aunque el juego le dé un número nuevo.
+- Nuevo equipamiento: Hacha invernal, el primer legendario (del Rey bárbaro), con sus 33 niveles y su mineral. Al importar el JSON del juego se reconoce aunque el juego le dé un número nuevo.
 
 ## v1.36 — 24/12/2026
 - Arreglado: después de usar una poción podía llegar un aviso a la hora antigua de la mejora (ya terminada). Ahora el aviso viejo se descarta, tanto en los avisos del PC como en los que programa el móvil en segundo plano.

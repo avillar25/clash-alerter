@@ -291,6 +291,8 @@ details.loot summary{font-family:var(--btn-font,var(--body));font-size:15px}
 @media (max-width:480px){.lstep{grid-template-columns:1fr auto}.lstep .lw{grid-column:1/-1;color:var(--muted);font-size:12px}}
 .eqi,.wall,.nrow{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
 .eqi.epic{border-color:var(--elixir)}
+.eqi.leg{border-color:#e0a526;background:linear-gradient(135deg,rgba(224,165,38,.18),transparent 60%)}
+.lvl.legb{background:#e0a526;color:#3a2600;border-color:#b07d12}
 .eqi .nm,.wall .nm,.nrow .nm{font-weight:900} .eqi .sub,.wall .sub,.nrow .sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .walls{display:flex;flex-direction:column;gap:6px}
 .wall.max{opacity:.7}
@@ -423,7 +425,7 @@ body.wood,body.night{background:var(--bg)}
 "use strict";
 const CAT = __CATALOG__;
 const EQ = __EQ__;
-const ID_AXE="90000062";   // Hacha de ventisca (primer equipamiento legendario, diciembre de 2026)     // equipamiento de héroes: niveles, herrería necesaria y mineral
+const ID_AXE="90000062";   // Hacha invernal (primer equipamiento legendario, diciembre de 2026)     // equipamiento de héroes: niveles, herrería necesaria y mineral
 const MAXC = __MAXC__; // cuántos de cada edificio permite cada nivel de ayuntamiento / taller
 const APP_URL = "https://claude.ai/artifact/2SfHqMk3qSeRm9DkUgqZoz";
 const GROUPS = [
@@ -635,7 +637,7 @@ function parseExport(j){
   }
   const eq={};
   for(const e of (j.equipment||[])) if(e&&EQ[e.data]&&typeof e.lvl==="number") eq[e.data]=e.lvl;
-  // Equipamiento nuevo que aún no conozco por su número (p. ej. el Hacha de ventisca, legendario del rey):
+  // Equipamiento nuevo que aún no conozco por su número (p. ej. el Hacha invernal, legendario del rey):
   // si llega un número más alto que todos los conocidos, se toma como ella
   const maxKnown=Math.max(...Object.keys(EQ).filter(k=>!EQ[k].leg).map(Number));
   for(const e of (j.equipment||[])) if(e&&!EQ[e.data]&&+e.data>maxKnown&&typeof e.lvl==="number"&&eq[ID_AXE]===undefined) eq[ID_AXE]=e.lvl;
@@ -1859,16 +1861,16 @@ function equipmentHtml(acc){
   const bs=maxLvl(acc.inv||{},ID_SMITH), th=acc.th||0;
   const tot=[0,0,0]; const byHero={};
   locked.forEach(id=>{ (byHero[EQ[id].h]=byHero[EQ[id].h]||[]).push({id,l:0,m:0,locked:true}); });
-  ids.forEach(id=>{ const e=EQ[id], l=eq[id], m=eqMax(id,bs,th); const need=[0,0,0]; for(let x=l; x<m; x++) e.c[x-1].forEach((v,i)=>need[i]+=v); need.forEach((v,i)=>tot[i]+=v); (byHero[e.h]=byHero[e.h]||[]).push({id,l,m,need,next:l<m?e.c[l-1]:null}); });
+  ids.forEach(id=>{ const e=EQ[id], l=eq[id], m=Math.max(l,eqMax(id,bs,th)); const need=[0,0,0]; for(let x=l; x<m; x++) e.c[x-1].forEach((v,i)=>need[i]+=v); need.forEach((v,i)=>tot[i]+=v); (byHero[e.h]=byHero[e.h]||[]).push({id,l,m,need,next:l<m?e.c[l-1]:null}); });
   return `<details class="panel"><summary>Equipamiento de héroes</summary>
     <div class="small muted">Herrería nivel ${bs||"?"}. Los máximos son los que permite tu herrería ahora mismo.</div>
     <div><div class="acc-label" style="margin-bottom:4px">Mineral que te falta para subirlo todo</div><div class="costs">${oreRow(tot)||`<span class="okt small">Todo al máximo</span>`}</div></div>
-    ${Object.entries(byHero).sort((a,b)=>heroOrder(a[0])-heroOrder(b[0])).map(([h,list])=>`<div class="group"><h3>${esc(h)}</h3><div class="items">${list.sort((a,b)=>(a.locked?1:0)-(b.locked?1:0)||EQ[b.id].e-EQ[a.id].e||b.l-a.l).map(x=>x.locked?`<div class="eqi locked ${EQ[x.id].e?"epic":""}">
+    ${Object.entries(byHero).sort((a,b)=>heroOrder(a[0])-heroOrder(b[0])).map(([h,list])=>`<div class="group"><h3>${esc(h)}</h3><div class="items">${list.sort((a,b)=>(a.locked?1:0)-(b.locked?1:0)||EQ[b.id].e-EQ[a.id].e||b.l-a.l).map(x=>x.locked?`<div class="eqi locked ${EQ[x.id].leg?"leg":EQ[x.id].e?"epic":""}">
       <div class="tile sm">${img("eq_"+x.id,0)}</div>
       <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">Bloqueado</span></div><div class="sub">${EQ[x.id].leg?"Legendario: se consigue en eventos de forja (el primero fue del 9 al 23 de diciembre de 2026)":EQ[x.id].e?"Épico: se consigue en eventos o en la tienda":(EQ[x.id].bs[0]>bs?`Se desbloquea con la herrería a nivel ${EQ[x.id].bs[0]}`:"Desbloquéalo en la herrería")}</div></div><button class="btn icon eqown" data-act="eqown" data-v="1" data-acc="${esc(acc._id)}" data-id="${x.id}">Lo tengo</button>
-    </div>`:`<div class="eqi ${EQ[x.id].e?"epic":""}">
+    </div>`:`<div class="eqi ${EQ[x.id].leg?"leg":EQ[x.id].e?"epic":""}">
       <div class="tile sm">${img("eq_"+x.id,0)}</div>
-      <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">${x.l}/${x.m}</span></div><div class="sub">${x.next?`Siguiente: ${oreRow(x.next)}`:"Al máximo"}</div></div>
+      <div><div class="nm">${esc(EQ[x.id].n)} <span class="lvl">${x.l}/${x.m}</span>${EQ[x.id].leg?` <span class="lvl legb">Legendaria</span>`:""}</div><div class="sub">${x.next?`Siguiente: ${oreRow(x.next)}`:"Al máximo"}</div></div>
       <span class="eqbtns">${x.next?`<button class="btn icon" data-act="equp" data-acc="${esc(acc._id)}" data-id="${x.id}" aria-label="Subir un nivel">+1</button>`:""}<button class="btn icon eqown" data-act="eqown" data-v="0" data-acc="${esc(acc._id)}" data-id="${x.id}" title="Marcar como que no lo tienes">No lo tengo</button></span>
     </div>`).join("")}</div></div>`).join("")}
   </details>`;
