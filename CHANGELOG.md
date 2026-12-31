@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.39 — 31/12/2026
+- En los ajustes de cada cuenta ya se pueden poner 3 constructores en la base nocturna (Maestro, O.T.T.O. y B.O.T.O.); antes no dejaba pasar de 2.
+
 ## v1.38 — 29/12/2026
 - El hacha del rey ahora se llama Hacha invernal (su nombre en el juego) y se ve como legendaria: marco dorado y etiqueta «Legendaria».
 - Arreglado el nivel máximo del hacha: hasta el 27 solo depende de la herrería (no del ayuntamiento); el 28-30 pide ayuntamiento 16 y el 31-33 el 18. Ya no sale un máximo menor que el nivel que tienes.
