@@ -539,7 +539,9 @@ function ctx(acc){ if(acc) CTX_ACC=acc; return acc; }
 function bbCampNext(acc){ if(!acc) return BB_CAMP[5]; const owned=Object.values((acc.inv||{})[ID_BBCAMP]||{}).reduce((s,n)=>s+n,0)+(acc.ups||[]).filter(u=>u.id===ID_BBCAMP).length; return BB_CAMP[Math.min(Math.max(owned,1),5)]; }
 function catDur(id, from){ if(id==ID_BBCAMP&&from===0) return bbCampNext(CTX_ACC)[0]*1000; const c=CAT[id]; if(!c||from<0||from>=c.d.length) return 0; return c.d[from]*1000; }
 function catCost(id, from){ if(id==ID_BBCAMP&&from===0) return bbCampNext(CTX_ACC)[1]; const c=CAT[id]; if(!c||from<0||from>=c.c.length) return 0; return c.c[from]||0; }
-function canUpgrade(id, from){ return catDur(id,from)>0; }
+// Se puede construir/subir si hay ese nivel y cuesta algo o tarda algo (las trampas y muchos edificios de la base nocturna se construyen al instante).
+// Los muros van aparte y lo gratis sin tiempo (chozas con gemas, cosas que da el juego) no se ofrece.
+function canUpgrade(id, from){ const c=CAT[id]; if(!c) return false; if(catDur(id,from)>0) return true; return !c.g.endsWith("_wal") && from>=0 && from<c.c.length && catCost(id,from)>0; }
 function reqLevel(id, from){ const c=CAT[id]; return c && from<c.r.length ? c.r[from] : 0; }
 /* Pase de oro: también rebaja la base nocturna (el Helicóptero 22→23 sale 4 d en vez de 5 d con un 20 %).
    Si no se ha puesto nada aparte para la base nocturna, usa el mismo % que la aldea. */
@@ -583,13 +585,17 @@ const ID_PETHOUSE=1000068;
 /* Qué desbloquea cada nivel de cada edificio (nivel → tropa, hechizo, máquina o mascota) */
 const UNLOCKS={
   1000068:{1:73000000,2:73000002,3:73000001,4:73000003,5:73000009,6:73000008,7:73000007,8:73000004,9:73000010,10:73000011,11:73000016,12:73000017},   // casa de mascotas
-  1000006:{1:4000000,2:4000001,3:4000003,4:4000002,5:4000004,6:4000005,7:4000006,8:4000007,9:4000008,10:4000009,11:4000023,12:4000024,13:4000059,14:4000053,15:4000065,16:4000095,17:4000110,18:4000132},   // cuartel
-  1000026:{1:4000010,2:4000011,3:4000012,4:4000013,5:4000015,6:4000017,7:4000022,8:4000058,9:4000082,10:4000097,11:4000123,12:4000150},   // cuartel oscuro
-  1000020:{1:26000000,2:26000001,3:26000002,4:26000005,5:26000016,6:26000035,7:26000053,8:26000098},   // caldero de hechizos
-  1000029:{1:26000009,2:26000010,3:26000011,4:26000017,5:26000028,6:26000070},   // caldero de hechizos oscuros
-  1000059:{1:4000051,2:4000052,3:4000062,4:4000075,5:4000087,6:4000091,7:4000092,8:4000135},   // taller
-  1000040:{1:4000031,2:4000032,3:4000034,4:4000033,5:4000035,6:4000041,7:4000037,8:4000042,9:4000038,10:4000036,11:4000070,12:4000106}    // cuartel del constructor
+  1000006:{1:4000000,2:4000001,3:4000003,4:4000002,5:4000004,6:4000005,7:4000006,8:4000007,9:4000008,10:4000009,11:4000023,12:4000024,13:4000059,14:4000053,15:4000065,16:4000095,17:4000110,18:4000132,19:4000177},   // cuartel
+  1000026:{1:4000010,2:4000011,3:4000012,4:4000013,5:4000015,6:4000017,7:4000022,8:4000058,9:4000082,10:4000097,11:4000123,12:4000150,13:4000109},   // cuartel oscuro
+  1000020:{1:26000000,2:26000001,3:26000002,4:[26000003,26000005],5:26000016,6:26000035,7:26000053,8:26000098,9:26000120,10:26000153},   // caldero de hechizos
+  1000029:{1:26000009,2:26000010,3:26000011,4:26000017,5:26000028,6:26000070,7:26000109,8:26000123},   // caldero de hechizos oscuros
+  1000059:{1:4000051,2:4000052,3:4000062,4:4000075,5:4000087,6:4000091,7:4000092,8:4000135,9:4000188},   // taller
+  1000040:{1:4000031,2:4000032,3:4000034,4:4000033,5:4000035,6:4000041,7:4000037,8:4000042,9:4000038,10:4000036,11:4000070,12:4000106},   // cuartel del constructor
+  1000106:{1:4000195,2:4000196,3:4000197,4:4000198,5:4000199,6:4000200,7:4000201,8:4000202,9:4000203,10:4000204,11:4000205,12:4000206},   // cuartel de escuadrones
+  1000080:{1:28000005}   // helicóptero de batalla (base nocturna)
 };
+/* Gratis al llegar a ese nivel: puesto de artesanía (TH17), guardianes (TH18), templo de los guardianes (TH19), máquina bélica (taller 5) */
+const FREE_AT={1000097:["h",17], 107000000:["h",18], 107000001:["h",18], 107000008:["h",18], 1000105:["h",19], 28000003:["bb",5]};
 function unlockHeroes(acc){
   const inv=acc.inv||{}, L=maxLvl(inv, ID_HEROHALL); let ch=false;
   // constructores de la base nocturna: Maestro + O.T.T.O. + B.O.T.O.
@@ -598,11 +604,18 @@ function unlockHeroes(acc){
   // lo desbloqueado aparece a nivel 1, listo para mejorar
   for(const [bid,map] of Object.entries(UNLOCKS)){
     const BL=maxLvl(inv, +bid); if(!BL) continue;
-    for(const [lvl,id] of Object.entries(map)){
+    for(const [lvl,ids] of Object.entries(map)) for(const id of [].concat(ids)){
       if(+lvl>BL||inv[id]||!CAT[id]) continue;
       if((acc.ups||[]).some(u=>u.id===+id)) continue;
       addInv(inv,id,1,1); ch=true;
     }
+  }
+  // Lo que el juego te da gratis al llegar a un nivel de ayuntamiento / taller (sin construirlo)
+  const TH=acc.th||maxLvl(inv, ID_TH), BH=acc.bh||maxLvl(inv, ID_BH);
+  for(const [id,[hall,lvl]] of Object.entries(FREE_AT)){
+    if((hall==="bb"?BH:TH)<lvl||inv[id]||!CAT[id]) continue;
+    if((acc.ups||[]).some(u=>u.id===+id)) continue;
+    addInv(inv,id,1,1); ch=true;
   }
   if(!L){ if(ch) acc.inv=inv; return ch; }
   for(const [id,c] of Object.entries(CAT)){

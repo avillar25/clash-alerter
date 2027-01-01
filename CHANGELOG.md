@@ -2,6 +2,12 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.41 — 01/01/2027
+Revisados todos los niveles de ayuntamiento (1-19) y de taller (1-10) para que todo se desbloquee cuando toca:
+- Ya salen para construir las trampas (bombas, muelles, minas, trampa tornado, gigabomba...) y los edificios de la base nocturna que se construyen al instante, como el campamento de refuerzo o el helicóptero de batalla.
+- Nuevos desbloqueos al subir edificios: Hechizo de salto (caldero 4, junto al de hielo), Tótem (9) y Heroico (10); Bloque de hielo (caldero oscuro 7) y Cólera (8); Bruja caída (cuartel oscuro 13); Gólem meteórico (cuartel 19); Aerovagón (taller 9); los 12 escuadrones (cuartel de escuadrones); Helicóptero de batalla.
+- Lo que el juego da gratis: puesto de artesanía (ayuntamiento 17), guardianes (18), templo de los guardianes (19) y máquina bélica (taller 5).
+
 ## v1.40 — 01/01/2027
 - Base nocturna: ya sale para construir el campamento nuevo que desbloquea cada taller (p. ej. el 6.º en el taller 7), con su coste y tiempo reales: cada campamento nuevo cuesta más que el anterior (el 6.º: 3 M de elixir del constructor y 6 días).
 
