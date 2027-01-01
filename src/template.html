@@ -531,8 +531,14 @@ function fmtWhen(ms){
   if(sameDay(d,tom)) return "mañana a las "+TF.format(d);
   return DTF.format(d);
 }
-function catDur(id, from){ const c=CAT[id]; if(!c||from<0||from>=c.d.length) return 0; return c.d[from]*1000; }
-function catCost(id, from){ const c=CAT[id]; if(!c||from<0||from>=c.c.length) return 0; return c.c[from]||0; }
+/* Campamentos de la base nocturna: no suben de nivel, y cada uno nuevo cuesta más que el anterior
+   (2.º 12.000 y 5 min · 3.º 180.000 y 3 h · 4.º 350.000 y 8 h · 5.º 2 M y 3 d · 6.º 3 M y 6 d, elixir del constructor). */
+const ID_BBCAMP=1000042, BB_CAMP=[[0,0],[300,12000],[10800,180000],[28800,350000],[259200,2000000],[518400,3000000]];
+let CTX_ACC=null;   // cuenta con la que se está calculando (para saber qué número de campamento toca)
+function ctx(acc){ if(acc) CTX_ACC=acc; return acc; }
+function bbCampNext(acc){ if(!acc) return BB_CAMP[5]; const owned=Object.values((acc.inv||{})[ID_BBCAMP]||{}).reduce((s,n)=>s+n,0)+(acc.ups||[]).filter(u=>u.id===ID_BBCAMP).length; return BB_CAMP[Math.min(Math.max(owned,1),5)]; }
+function catDur(id, from){ if(id==ID_BBCAMP&&from===0) return bbCampNext(CTX_ACC)[0]*1000; const c=CAT[id]; if(!c||from<0||from>=c.d.length) return 0; return c.d[from]*1000; }
+function catCost(id, from){ if(id==ID_BBCAMP&&from===0) return bbCampNext(CTX_ACC)[1]; const c=CAT[id]; if(!c||from<0||from>=c.c.length) return 0; return c.c[from]||0; }
 function canUpgrade(id, from){ return catDur(id,from)>0; }
 function reqLevel(id, from){ const c=CAT[id]; return c && from<c.r.length ? c.r[from] : 0; }
 /* Pase de oro: también rebaja la base nocturna (el Helicóptero 22→23 sale 4 d en vez de 5 d con un 20 %).
@@ -543,7 +549,7 @@ function gpFor(acc,w){ const g=acc.gp||{};
   return isLab(w) ? (+g.l||0) : (+g.b||0); }
 /* Con descuento, el juego redondea hacia abajo: a horas si pasa de un día, a minutos si pasa de una hora
    (Monolito 1→2: 8 d −20 % = 6 d 9 h 36 min → el juego muestra 6 d 9 h) */
-function effDur(acc,id,from){ const base=catDur(id,from), g=gpFor(acc,CAT[id].w); if(!g) return base;
+function effDur(acc,id,from){ ctx(acc); const base=catDur(id,from), g=gpFor(acc,CAT[id].w); if(!g) return base;
   const v=base*(1-g/100), H=3600000, M=60000;
   return v>=24*H ? Math.floor(v/H)*H : v>=H ? Math.floor(v/M)*M : Math.floor(v/1000)*1000; }
 const ID_HEROHALL = 1000071;
@@ -897,7 +903,7 @@ function sleepAdjust(ts, sl){
   return w.getTime();
 }
 /* Simula el plan: cada mejora va al primer trabajador de su tipo que quede libre */
-function simulatePlan(acc, vil, now, sl){
+function simulatePlan(acc, vil, now, sl){ ctx(acc);
   const slots={};
   for(const w of VIL[vil].workers){
     const cap=(acc.cap||{})[w]||0; if(!cap) continue;
@@ -941,7 +947,7 @@ const META_UNITS={
   all:[4000008,4000059,4000132,26000000,26000002]
 };
 function isMeta(acc, id){ return (META_UNITS[acc.th]||META_UNITS.all).includes(+id); }
-function suggestPlan(acc, vil, now){
+function suggestPlan(acc, vil, now){ ctx(acc);
   const keep={catNew:S.catNew, catQ:S.catQ, catAll:S.catAll}; S.catNew=false; S.catQ=""; S.catAll=false;
   let items; try{ items=catalogItems(acc,vil); } finally { Object.assign(S,keep); }
   const lim=hallLevel(acc,vil), inPlan=new Set((acc.plan||[]).map(p=>p.id+":"+p.from));
@@ -1709,7 +1715,7 @@ function lootHtml(rows, now){
     <div class="lsteps">${steps}</div></details>`;
 }
 /* Recursos: cuánto hace falta para el plan, para maxear el nivel y para los muros, y cuánto te falta si dices lo que tienes */
-function resourcesHtml(acc, vil, now){
+function resourcesHtml(acc, vil, now){ ctx(acc);
   const keys=vil==="bb"?["Builder Gold","Builder Elixir"]:["Gold","Elixir","Dark Elixir"];
   const add=(o,k,v)=>{ if(v>0&&keys.includes(k)) o[k]=(o[k]||0)+v; };
   // plan
@@ -1733,7 +1739,7 @@ function resourcesHtml(acc, vil, now){
     <div class="rlist">${rows.map(([n,o])=>`<div class="rrow"><div class="acc-label">${esc(n)}</div><div class="rchips">${keys.map(k=>chip(o,k)).join("")}</div></div>`).join("")}</div>
   </details>`;
 }
-function planHtml(acc, vil, now){
+function planHtml(acc, vil, now){ ctx(acc);
   const sl=settings().sleep||{from:0,to:8};
   const sim=simulatePlan(acc,vil,now,sl);
   const rows=sim.rows;
@@ -1761,7 +1767,7 @@ function planHtml(acc, vil, now){
     <div class="actions"><button class="btn primary" data-act="pfill" data-acc="${esc(acc._id)}">Rellenar con lo recomendado</button></div>`}
   </div>`;
 }
-function catalogItems(acc, vil){
+function catalogItems(acc, vil){ ctx(acc);
   const inv=acc.inv||{}, out=[], lim=hallLevel(acc,vil);
   if(S.catNew){
     for(const [id,c] of Object.entries(CAT)){
@@ -1944,7 +1950,7 @@ function isAsleep(ts, sl){
   const d=new Date(ts), h=d.getHours()+d.getMinutes()/60;
   return sl.from<sl.to ? (h>=sl.from && h<sl.to) : (h>=sl.from || h<sl.to);
 }
-function freeSuggestions(acc, vil, w, now){
+function freeSuggestions(acc, vil, w, now){ ctx(acc);
   const sl=settings().sleep||{from:0,to:8};
   const inPlan=x=>(acc.plan||[]).some(p=>p.id===x.id&&p.from===x.from);
   const seen=new Set();

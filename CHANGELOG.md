@@ -2,6 +2,9 @@
 
 <!-- La versión más nueva arriba. Cambios pequeños: 1.2, 1.3…  Cambios gordos: 2.0 -->
 
+## v1.40 — 01/01/2027
+- Base nocturna: ya sale para construir el campamento nuevo que desbloquea cada taller (p. ej. el 6.º en el taller 7), con su coste y tiempo reales: cada campamento nuevo cuesta más que el anterior (el 6.º: 3 M de elixir del constructor y 6 días).
+
 ## v1.39 — 31/12/2026
 - En los ajustes de cada cuenta ya se pueden poner 3 constructores en la base nocturna (Maestro, O.T.T.O. y B.O.T.O.); antes no dejaba pasar de 2.
 
